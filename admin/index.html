@@ -9,6 +9,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../css/admin.css">
+<meta name="theme-color" content="#06224a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NBFC Admin">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <script>try{var t=localStorage.getItem("nbfc-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
 <body>
@@ -25,7 +32,8 @@
       <button class="btn btn-primary" type="submit" style="width:100%">Unlock dashboard →</button>
     </form>
     <div class="hint">Demo passcode: <code>admin123</code><br>Change it in Settings after login. This is a client-side gate — for real protection, put this page behind server authentication (see README).</div>
-    <p style="margin-top:16px"><a href="../index.html" style="color:var(--brand);font-weight:600;text-decoration:none">← Back to website</a></p>
+    <p style="margin-top:16px"><a href="app.html" style="color:var(--brand);font-weight:700;text-decoration:none">📱 Get the Admin Mobile App →</a></p>
+    <p style="margin-top:8px"><a href="../index.html" style="color:var(--brand);font-weight:600;text-decoration:none">← Back to website</a></p>
   </div>
 </div>
 
@@ -46,6 +54,8 @@
     </nav>
     <div class="side-foot">
       <a href="../index.html">🌐 View website</a>
+      <button type="button" data-install-app>📱 Install Mobile App</button>
+      <a href="app.html">⬇ App Download Page</a>
       <button type="button" data-theme-toggle>🌙 Toggle theme</button>
       <button type="button" id="logoutBtn">🚪 Logout</button>
     </div>
@@ -152,6 +162,27 @@
             <p style="color:var(--muted);font-size:13.5px;margin-top:14px">Today the public form opens the visitor's email app and also saves a copy <b>on that visitor's device</b>. Every enquiry already gets a <b>unique Ticket No</b>. To make the <b>confirmation email auto-send to the enquirer</b> (and admin updates send directly from this panel), deploy the ready-made backend in <code>backend/Code.gs</code> (free Google Apps Script — 5 minutes, instructions in README), paste its Web App URL above <b>and</b> set the same URL as <code>formEndpoint</code> in <code>js/main.js</code>, then redeploy.</p>
           </div>
           <div style="display:grid;gap:16px">
+            <div class="panel"><div class="panel-head"><div><h2>📱 Admin Mobile App</h2><p>Manage enquiries &amp; visitors from your phone</p></div></div>
+              <div style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap">
+                <img data-admin-qr src="" alt="QR code to open NBFCEXPERT Admin on your phone" width="132" height="132" style="border-radius:12px;border:1px solid var(--line);background:#fff;padding:4px">
+                <div style="flex:1;min-width:210px">
+                  <p style="color:var(--muted);font-size:13.5px;margin-top:0" data-install-status>Checking install status…</p>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap">
+                    <button class="btn btn-primary btn-sm" type="button" data-install-app>⬇ Install App</button>
+                    <a class="btn btn-ghost btn-sm" data-app-link href="app.html">Download Page</a>
+                    <button class="btn btn-ghost btn-sm" type="button" data-copy-admin-link="app">🔗 Copy Link</button>
+                    <button class="btn btn-ghost btn-sm" type="button" data-share-admin>📤 Share</button>
+                  </div>
+                  <p style="color:var(--muted);font-size:12.5px;margin-top:10px">Scan the QR with your phone, or copy/share the download link to your phone and install from there. Same passcode as desktop. Falls back to step-by-step instructions on iPhone.</p>
+                </div>
+              </div>
+              <div data-install-steps hidden style="margin-top:12px">
+                <ol style="margin:0;padding-left:20px;color:var(--muted);font-size:13.5px">
+                  <li data-android-step><b>Android (Chrome):</b> ⋮ menu → <b>Install app / Add to Home screen</b> → Install.</li>
+                  <li data-ios-step hidden><b>iPhone (Safari):</b> Share → <b>Add to Home Screen</b> → Add.</li>
+                </ol>
+              </div>
+            </div>
             <div class="panel"><div class="panel-head"><div><h2>Security</h2><p>Dashboard access</p></div></div>
               <label class="field" style="margin-bottom:12px"><span>Change admin passcode</span><input type="password" id="setPasscode" placeholder="New passcode (min 6 characters)"></label>
               <button class="btn btn-ghost" id="changePass">Update passcode</button>
@@ -252,4 +283,5 @@
 </div>
 
 <script src="../js/admin.js"></script>
+<script src="../js/pwa.js"></script>
 </body></html>

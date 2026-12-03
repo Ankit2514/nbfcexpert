@@ -24,6 +24,14 @@ To submit without opening a mail app, set `formEndpoint` in `js/main.js` to a fo
 
 Open [`/admin/`](admin/index.html) (footer → **Admin Dashboard**). Demo passcode: `admin123` — change it in **Settings & Data** after login.
 
+### 📱 Admin Mobile App (PWA)
+
+The dashboard is an installable web app — no Play Store/App Store needed:
+
+- **Download page:** [`/admin/app.html`](admin/app.html) — shareable link with a big **Install Mobile App** button, a QR code (scan from desktop with your phone), copy/share link, and Android/iPhone steps.
+- **From the dashboard:** sidebar → **Install Mobile App**, or **Settings & Data → Admin Mobile App** (QR + copy/share there too).
+- Installs with its own icon (`NBFC Admin`), opens full-screen, works offline for the last-loaded shell, and uses the same passcode. Powered by `admin/manifest.webmanifest` + `admin/sw.js` (bump `CACHE_VERSION` in `sw.js` when admin assets change materially).
+
 - **Overview** — enquiry/visitor KPIs, conversion, 7/14/30-day traffic-vs-enquiries chart, service donut, pipeline by status, top pages & referrers, latest enquiries.
 - **Enquiries** — full pipeline queue: every enquiry carries a **unique Ticket No** (e.g. `NBFC-20261203-A3F9K2`) — search by ticket, filter by status/service/source, sort, pagination, bulk select (set status, export, delete), detail drawer with Call / Email / WhatsApp actions, status + priority + internal notes, add-manually, export CSV/JSON, import JSON.
 - **Confirmation & customer updates** — on enquiry, the enquirer gets a **confirmation email with the Ticket No** (auto-sent when the mail backend below is connected; until then the ticket is shown on the success screen with an “Email my confirmation” button). From the detail drawer, admin can **Send Email Update** to the customer directly from the panel — pick a template (Received / In Progress / Documents Needed / Call Scheduled / Completed / Custom), edit, send; the ticket + current status are added automatically, every send is logged in the internal note, and **Resend Confirmation** is one click. Without a backend, the same buttons open the admin’s email app with everything pre-written.

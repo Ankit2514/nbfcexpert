@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Get the NBFCEXPERT Admin App — Mobile Download</title>
+<meta name="description" content="Install the NBFCEXPERT Admin mobile app: manage enquiries, tickets and visitors from your phone. No Play Store / App Store needed.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#06224a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NBFC Admin">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/admin.css">
+<script>try{var t=localStorage.getItem("nbfc-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<style>
+  .app-page{max-width:1060px;margin:0 auto;padding:28px 18px 70px}
+  .app-hero{display:grid;grid-template-columns:1.15fr .85fr;gap:18px;align-items:stretch}
+  .hero-card{background:linear-gradient(135deg,#06224a,#0b4fd8 58%,#0ea5a4);color:#fff;border-radius:26px;padding:36px;box-shadow:var(--shadow-lg)}
+  .hero-card h1{color:#fff;font-size:34px;margin:14px 0 10px}
+  .hero-card p{color:#dbeafe;font-size:15.5px;max-width:52ch}
+  .app-icon{width:92px;height:92px;border-radius:24px;box-shadow:0 14px 34px rgba(0,0,0,.35)}
+  .hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+  .btn-white{background:#fff;color:#0b2a5b;border:0}
+  .btn-outline-w{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.45)}
+  .qr-card{text-align:center}
+  .qr-card img{width:220px;height:220px;border-radius:16px;border:1px solid var(--line);background:#fff;padding:6px}
+  .feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}
+  .feat{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px}
+  .feat b{display:block;font-family:var(--head);margin:8px 0 5px}
+  .feat p{color:var(--muted);font-size:13.5px;margin:0}
+  .steps-card{margin-top:18px}
+  .steps-card li{margin:9px 0;color:var(--muted);font-size:14.5px}
+  .steps-card b{color:var(--ink)}
+  .link-text{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;word-break:break-all;color:var(--brand)}
+  @media(max-width:860px){.app-hero{grid-template-columns:1fr}.feat-grid{grid-template-columns:1fr}.hero-card{padding:26px}.hero-card h1{font-size:27px}}
+</style>
+</head>
+<body>
+<div class="app-page">
+  <a class="side-brand" href="../index.html" style="color:var(--ink);margin-bottom:22px"><span class="mark">N</span><span><b>NBFCEXPERT</b><small>Admin Console</small></span></a>
+
+  <div class="app-hero">
+    <div class="hero-card">
+      <img class="app-icon" src="icons/icon-192.png" alt="NBFCEXPERT Admin app icon" width="92" height="92">
+      <h1>NBFCEXPERT Admin,<br>now on your phone 📱</h1>
+      <p>Manage enquiries, ticket numbers, customer updates and visitors from anywhere — installs in seconds, no Play Store or App Store needed.</p>
+      <div class="hero-actions">
+        <button class="btn btn-white" type="button" data-install-app style="padding:13px 22px;font-size:15px">⬇ Install Mobile App</button>
+        <a class="btn btn-outline-w" data-dashboard-link href="index.html" style="padding:13px 22px;font-size:15px">Open Dashboard →</a>
+      </div>
+      <p data-install-status style="margin-top:16px;font-size:13.5px;color:#bfdbfe">Checking install status…</p>
+    </div>
+
+    <div class="panel qr-card">
+      <div class="panel-head" style="justify-content:center"><div><h2>Scan with your phone</h2><p>On a computer? Point your phone camera here.</p></div></div>
+      <img data-admin-qr src="" alt="QR code to open NBFCEXPERT Admin" width="220" height="220" loading="lazy">
+      <p class="link-text" data-admin-link-text>—</p>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px">
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-admin-link>🔗 Copy Admin Link</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-share-admin>📤 Share Download Link</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel steps-card" data-install-steps hidden>
+    <div class="panel-head"><div><h2>Install in 3 taps</h2><p>Your browser didn't show an install prompt — do it manually:</p></div></div>
+    <ol style="margin:0;padding-left:22px">
+      <li data-android-step><b>Android (Chrome):</b> tap the <b>⋮ menu</b> at the top-right.</li>
+      <li data-android-step>Choose <b>“Install app”</b> or <b>“Add to Home screen”</b>.</li>
+      <li data-android-step>Tap <b>Install</b> — NBFC Admin appears on your home screen like a normal app.</li>
+      <li data-ios-step hidden><b>iPhone (Safari):</b> tap the <b>Share</b> button at the bottom.</li>
+      <li data-ios-step hidden>Scroll and choose <b>“Add to Home Screen”</b>.</li>
+      <li data-ios-step hidden>Tap <b>Add</b> — NBFC Admin appears on your home screen like a normal app.</li>
+    </ol>
+  </div>
+
+  <div class="feat-grid">
+    <div class="feat"><span style="font-size:22px">📥</span><b>Enquiries & Tickets</b><p>Full pipeline with unique ticket numbers — search, filter, update status from your pocket.</p></div>
+    <div class="feat"><span style="font-size:22px">📧</span><b>Send Customer Updates</b><p>Confirmation resends and status updates by email, straight from the enquiry screen.</p></div>
+    <div class="feat"><span style="font-size:22px">👥</span><b>Visitors at a Glance</b><p>Page views, sessions, devices and top pages — checked in seconds between meetings.</p></div>
+    <div class="feat"><span style="font-size:22px">⚡</span><b>Fast & Light</b><p>Opens instantly, works on slow networks, and keeps the last screen available offline.</p></div>
+    <div class="feat"><span style="font-size:22px">🔒</span><b>Same Passcode</b><p>The app uses the same admin passcode as the desktop dashboard. Change it any time in Settings.</p></div>
+    <div class="feat"><span style="font-size:22px">🆓</span><b>Free, No Store Needed</b><p>It's a web app (PWA): install from this page, update automatically with the website.</p></div>
+  </div>
+
+  <div class="panel" style="margin-top:18px;text-align:center">
+    <h2 style="font-size:19px">Already installed?</h2>
+    <p style="color:var(--muted)">Open <b>NBFC Admin</b> from your home screen, or</p>
+    <p style="margin-top:12px"><a class="btn btn-primary" data-dashboard-link href="index.html">Open the Dashboard →</a> &nbsp; <a class="btn btn-ghost" href="../index.html">← Back to website</a></p>
+  </div>
+</div>
+<script src="../js/pwa.js"></script>
+</body></html>
