@@ -10,7 +10,7 @@ Premium interactive static site (no build step): blue-teal gradient theme, light
 
 ## Leads
 
-The form opens an email draft to `hello@nbfcexpert.in` in the visitor’s mail app. Nothing is stored on the website until that draft is sent.
+The form opens an email draft to `hello@nbfcexpert.in` in the visitor’s mail app. A copy of each submitted brief — and an anonymous page-view note — is also saved in that visitor’s own browser (`localStorage`) so the on-device admin dashboard can show it. Nothing is uploaded to a server by this website until a backend endpoint is configured.
 
 Change the address in:
 
@@ -19,6 +19,20 @@ Change the address in:
 - `privacy.html`, if the way a brief is delivered changes
 
 To submit without opening a mail app, set `formEndpoint` in `js/main.js` to a form service URL that accepts a JSON POST, then update the privacy note so it describes that service.
+
+## Admin Dashboard
+
+Open [`/admin/`](admin/index.html) (footer → **Admin Dashboard**). Demo passcode: `admin123` — change it in **Settings & Data** after login.
+
+- **Overview** — enquiry/visitor KPIs, conversion, 7/14/30-day traffic-vs-enquiries chart, service donut, pipeline by status, top pages & referrers, latest enquiries.
+- **Enquiries** — full pipeline queue: search, filter by status/service/source, sort, pagination, bulk select (set status, export, delete), detail drawer with Call / Email / WhatsApp actions, status + priority + internal notes, add-manually, export CSV/JSON, import JSON.
+- **Visitors** — page views, unique sessions, pages/session, active sessions, traffic chart, device/browser split, top pages & sources, recent-visit log, clear-data control.
+- **Services** — demand, new and converted counts per service line; click a card to filter the queue.
+- **Settings & Data** — demo-data toggle, endpoint/email hints, passcode change, export/import/reset/wipe.
+
+**How data flows today (static site, no backend):** enquiries submitted and pages viewed *in the same browser* appear as `LIVE`; clearly-labelled demo rows (`Demo`) let you explore the pipeline. This means the dashboard on your laptop does **not** yet see enquiries from other people’s devices.
+
+**To go fully live:** create a form backend (Formspree, Web3Forms, Supabase, Firebase, or a Google Apps Script web app), set its POST URL as `formEndpoint` in `js/main.js` (and in dashboard Settings), then point the dashboard at that backend’s list API. Protect `/admin/` with real server-side auth (e.g. Cloudflare Access) before relying on it — the built-in passcode is a client-side gate only, and `robots.txt` already excludes `/admin/` from indexing.
 
 ## Preview locally
 

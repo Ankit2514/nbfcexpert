@@ -31,6 +31,33 @@ syncThemeBtn();
 /* year */
 $$("[data-year]").forEach(function(n){n.textContent=String(new Date().getFullYear())});
 
+/* visitor tracking + lead storage — feeds the /admin/ dashboard on this device */
+(function trackVisit(){
+  try{
+    var sid=sessionStorage.getItem("nbfc_sid");
+    if(!sid){sid=Date.now().toString(36)+Math.random().toString(36).slice(2,8);sessionStorage.setItem("nbfc_sid",sid)}
+    var ua=navigator.userAgent||"";
+    var device=/iPad|Tablet/i.test(ua)?"Tablet":(/Mobi|Android|iPhone/i.test(ua)?"Mobile":"Desktop");
+    var browser=/Edg\//.test(ua)?"Edge":(/Firefox\//.test(ua)?"Firefox":(/Chrome\//.test(ua)?"Chrome":(/Safari\//.test(ua)?"Safari":"Other")));
+    var ref="Direct";
+    if(document.referrer){try{var h=new URL(document.referrer).hostname;ref=/google/.test(h)?"Google Search":(/linkedin/.test(h)?"LinkedIn":(/bing/.test(h)?"Bing":(h||"Direct")))}catch(e){}}
+    var visits=[]; try{visits=JSON.parse(localStorage.getItem("nbfc_visits_v1")||"[]")}catch(e){}
+    if(!Array.isArray(visits))visits=[];
+    visits.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),ts:Date.now(),page:location.pathname||"/",title:(document.title||"Page").split("—")[0].trim(),referrer:ref,device:device,browser:browser,sessionId:sid,source:"Live"});
+    if(visits.length>500)visits=visits.slice(-500);
+    localStorage.setItem("nbfc_visits_v1",JSON.stringify(visits));
+  }catch(e){}
+})();
+function saveLead(d){
+  try{
+    var list=[]; try{list=JSON.parse(localStorage.getItem("nbfc_enquiries_v1")||"[]")}catch(e){}
+    if(!Array.isArray(list))list=[];
+    list.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),createdAt:Date.now(),name:d.name,email:d.email,phone:d.phone,organisation:d.organisation,orgType:d.org_type,city:d.city,service:d.service,volume:d.volume,message:d.message,status:"New",priority:"Medium",note:"",source:"Live",read:false});
+    if(list.length>300)list=list.slice(0,300);
+    localStorage.setItem("nbfc_enquiries_v1",JSON.stringify(list));
+  }catch(e){}
+}
+
 /* header, progress, backtop */
 var header=$(".site-header"), prog=$("[data-progress]"), back=$("[data-backtop]");
 function onScroll(){
@@ -265,6 +292,7 @@ function bindForm(form){
     if(data.fax){showSuccess(form,data,"silent");return}
     var errors=validate(data), names=Object.keys(errors);
     if(names.length){names.forEach(function(n){showFieldError(form,n,errors[n])});var first=form.elements[names[0]];if(first)first.focus();toast("Please fix "+names.length+" field"+(names.length>1?"s":""));return}
+    saveLead(data);
     var endpoint=form.getAttribute("data-endpoint")||CONFIG.formEndpoint;
     var submit=$("[type=submit]",form), orig=submit.innerHTML;
     submit.disabled=true; submit.innerHTML="Sending…";

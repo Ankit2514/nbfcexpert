@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin Dashboard — NBFCEXPERT</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="NBFCEXPERT admin dashboard for managing enquiries and visitors.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/admin.css">
+<script>try{var t=localStorage.getItem("nbfc-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div class="login" id="loginScreen">
+  <div class="login-card">
+    <div class="login-mark">N</div>
+    <h1>NBFCEXPERT Admin</h1>
+    <p>Manage enquiries, visitors &amp; services.<br>Sign in to continue.</p>
+    <form id="loginForm">
+      <label class="field"><span>Admin passcode</span><input type="password" id="passcode" placeholder="Enter passcode" autocomplete="current-password"></label>
+      <p class="login-err" id="loginErr" hidden>Incorrect passcode. Try again.</p>
+      <button class="btn btn-primary" type="submit" style="width:100%">Unlock dashboard →</button>
+    </form>
+    <div class="hint">Demo passcode: <code>admin123</code><br>Change it in Settings after login. This is a client-side gate — for real protection, put this page behind server authentication (see README).</div>
+    <p style="margin-top:16px"><a href="../index.html" style="color:var(--brand);font-weight:600;text-decoration:none">← Back to website</a></p>
+  </div>
+</div>
+
+<!-- APP -->
+<div class="app" id="app" hidden>
+  <aside class="sidebar" id="sidebar">
+    <a class="side-brand" href="../index.html"><span class="mark">N</span><span><b>NBFCEXPERT</b><small>Admin Console</small></span></a>
+    <p class="side-label">Manage</p>
+    <nav class="side-nav" aria-label="Admin">
+      <button data-view="overview" class="active">📊 Overview</button>
+      <button data-view="enquiries">📥 Enquiries <span class="cnt" id="newCount" hidden>0</span></button>
+      <button data-view="visitors">👥 Visitors</button>
+      <button data-view="services">🧩 Services</button>
+    </nav>
+    <p class="side-label">System</p>
+    <nav class="side-nav">
+      <button data-view="settings">⚙️ Settings &amp; Data</button>
+    </nav>
+    <div class="side-foot">
+      <a href="../index.html">🌐 View website</a>
+      <button type="button" data-theme-toggle>🌙 Toggle theme</button>
+      <button type="button" id="logoutBtn">🚪 Logout</button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menu">☰</button>
+      <div><h1 id="viewTitle">Overview</h1><p class="sub" id="viewSub">What's happening on nbfcexpert.in</p></div>
+      <label class="search"><span>🔍</span><input type="search" id="globalSearch" placeholder="Search enquiries…"></label>
+      <div class="top-actions" style="display:flex;gap:9px;align-items:center">
+        <select class="select range-select" id="rangeSelect" aria-label="Date range" style="width:auto">
+          <option value="7">Last 7 days</option><option value="14" selected>Last 14 days</option><option value="30">Last 30 days</option><option value="0">All time</option>
+        </select>
+        <button class="btn btn-ghost hide-m" id="exportBtn">⬇ Export</button>
+        <button class="btn btn-primary" id="newBtn">+ New Enquiry</button>
+      </div>
+    </header>
+
+    <div class="content">
+      <div class="banner" id="demoBanner" hidden>
+        <span style="font-size:20px">🧪</span>
+        <div><b>Demo data is on.</b><p>Sample enquiries &amp; visits are shown so you can explore. Enquiries submitted through the website form <b>on this browser</b> appear here as <span class="src live">LIVE</span>. To receive enquiries from all visitors, connect a form backend in Settings &amp; Data.</p></div>
+        <button class="btn btn-ghost btn-sm" id="dismissDemo">Hide demo</button>
+      </div>
+
+      <!-- OVERVIEW -->
+      <section data-view-panel="overview">
+        <div class="kpis">
+          <div class="kpi"><div class="top">Total Enquiries <span class="ic">📥</span></div><b id="kpiEnq">0</b><small id="kpiEnqSub">—</small></div>
+          <div class="kpi"><div class="top">Total Visitors <span class="ic">👥</span></div><b id="kpiVis">0</b><small id="kpiVisSub">—</small></div>
+          <div class="kpi"><div class="top">Conversion Rate <span class="ic">🎯</span></div><b id="kpiConv">0%</b><small>Enquiries ÷ unique sessions</small></div>
+          <div class="kpi"><div class="top">Awaiting Response <span class="ic">⏳</span></div><b id="kpiNew">0</b><small>Status = New · act today</small></div>
+        </div>
+        <div class="grid-2">
+          <div class="panel"><div class="panel-head"><div><h2>Traffic &amp; Enquiries</h2><p>Visitors vs enquiries per day</p></div></div><canvas class="chart" id="trendChart"></canvas><div class="legend"><span><i style="background:#0b4fd8"></i>Visitors</span><span><i style="background:#0ea5a4"></i>Enquiries</span></div></div>
+          <div class="panel"><div class="panel-head"><div><h2>Enquiries by Service</h2><p>Where demand is coming from</p></div></div><canvas class="chart" id="donutChart" style="height:220px"></canvas><div class="legend" id="donutLegend"></div></div>
+        </div>
+        <div class="grid-2">
+          <div class="panel"><div class="panel-head"><div><h2>Pipeline by Status</h2><p>Tap Enquiries to work the queue</p></div><div class="right"><button class="btn btn-ghost btn-sm" data-goto="enquiries">Open queue →</button></div></div><div class="status-bars" id="statusBars"></div></div>
+          <div class="panel"><div class="panel-head"><div><h2>Top Pages &amp; Sources</h2><p>What visitors actually open</p></div><div class="right"><button class="btn btn-ghost btn-sm" data-goto="visitors">All visitors →</button></div></div><div id="topPages"></div><div id="topRefs" style="margin-top:8px"></div></div>
+        </div>
+        <div class="panel"><div class="panel-head"><div><h2>Latest Enquiries</h2><p>Most recent first</p></div><div class="right"><button class="btn btn-primary btn-sm" data-goto="enquiries">Manage all →</button></div></div><div id="recentList"></div></div>
+      </section>
+
+      <!-- ENQUIRIES -->
+      <section data-view-panel="enquiries" hidden>
+        <div class="toolbar">
+          <label class="search grow" style="margin:0;min-width:200px"><span>🔍</span><input type="search" id="enqSearch" placeholder="Search name, company, email, phone, message…"></label>
+          <select id="filterStatus" style="width:auto"><option value="">All statuses</option><option>New</option><option>Contacted</option><option>In Progress</option><option>Qualified</option><option>Converted</option><option>Closed</option></select>
+          <select id="filterService" style="width:auto"><option value="">All services</option><option>RBI and NBFC compliance</option><option>Credit bureau reporting</option><option>CERSAI</option><option>CKYC</option><option>Loan documentation</option><option>MIS and Excel</option><option>Not sure yet — help me scope it</option></select>
+          <select id="filterSource" style="width:auto"><option value="">All sources</option><option value="Live">Live only</option><option value="Demo">Demo only</option><option value="Manual">Manual</option></select>
+          <select id="sortBy" style="width:auto"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="name">Name A–Z</option><option value="priority">Priority</option></select>
+        </div>
+        <div class="bulkbar" id="bulkBar"><span id="bulkCount">0 selected</span>
+          <select id="bulkStatus"><option value="">Set status…</option><option>New</option><option>Contacted</option><option>In Progress</option><option>Qualified</option><option>Converted</option><option>Closed</option></select>
+          <button class="btn btn-ghost btn-sm" id="bulkApply">Apply</button>
+          <button class="btn btn-ghost btn-sm" id="bulkExport">Export selected</button>
+          <button class="btn btn-danger btn-sm" id="bulkDelete">Delete</button>
+          <button class="btn btn-ghost btn-sm" id="bulkClear">Clear</button>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th><input type="checkbox" id="checkAll" aria-label="Select all"></th><th>Enquirer</th><th>Service</th><th>Organisation</th><th>Date</th><th>Priority</th><th>Status</th><th></th></tr></thead>
+          <tbody id="enqBody"></tbody>
+        </table><div class="empty" id="enqEmpty" hidden><div class="big">📭</div><b>No enquiries match.</b><p>Try a different search or filter — or add one manually.</p></div>
+        <div class="pager"><button class="btn btn-ghost btn-sm" id="prevPage">← Prev</button><span id="pageInfo">Page 1</span><button class="btn btn-ghost btn-sm" id="nextPage">Next →</button></div></div>
+      </section>
+
+      <!-- VISITORS -->
+      <section data-view-panel="visitors" hidden>
+        <div class="kpis">
+          <div class="kpi"><div class="top">Page Views <span class="ic">👁️</span></div><b id="vViews">0</b><small>In selected range</small></div>
+          <div class="kpi"><div class="top">Unique Sessions <span class="ic">🧑</span></div><b id="vSessions">0</b><small>Distinct visitors (browser sessions)</small></div>
+          <div class="kpi"><div class="top">Pages / Session <span class="ic">📄</span></div><b id="vPps">0</b><small>Depth of browsing</small></div>
+          <div class="kpi"><div class="top">Active in Last Hour <span class="ic">🟢</span></div><b id="vActive">0</b><small>Sessions seen recently</small></div>
+        </div>
+        <div class="grid-2">
+          <div class="panel"><div class="panel-head"><div><h2>Visitor Traffic</h2><p>Page views per day</p></div></div><canvas class="chart" id="visitorChart"></canvas></div>
+          <div class="panel"><div class="panel-head"><div><h2>Devices &amp; Browsers</h2><p>How visitors reach you</p></div></div><h3 style="font-size:14px;color:var(--muted)">Devices</h3><div id="deviceBars"></div><h3 style="font-size:14px;color:var(--muted);margin-top:18px">Browsers</h3><div id="browserBars"></div></div>
+        </div>
+        <div class="grid-2e">
+          <div class="panel"><div class="panel-head"><div><h2>Top Pages</h2><p>Most viewed</p></div></div><div id="visTopPages"></div></div>
+          <div class="panel"><div class="panel-head"><div><h2>Traffic Sources</h2><p>Referrers</p></div></div><div id="visTopRefs"></div></div>
+        </div>
+        <div class="panel"><div class="panel-head"><div><h2>Recent Visits</h2><p>Latest activity first</p></div><div class="right"><button class="btn btn-danger btn-sm" id="clearVisits">Clear visitor data</button></div></div>
+          <div class="table-wrap" style="box-shadow:none;border:0"><table style="min-width:640px"><thead><tr><th>Time</th><th>Page</th><th>Source / Referrer</th><th>Device</th><th>Browser</th><th>Type</th></tr></thead><tbody id="visitBody"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- SERVICES -->
+      <section data-view-panel="services" hidden>
+        <div class="svc-cards" id="svcCards"></div>
+        <div class="panel"><div class="panel-head"><div><h2>Demand by Service</h2><p>Enquiries per service line — click a card above to filter the queue</p></div></div><div id="svcBars"></div></div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section data-view-panel="settings" hidden>
+        <div class="settings-grid">
+          <div class="panel"><div class="panel-head"><div><h2>Lead Capture Backend</h2><p>Where website enquiries should be delivered</p></div></div>
+            <label class="field" style="margin-bottom:12px"><span>Form endpoint URL (POST JSON)</span><input type="url" id="setEndpoint" placeholder="https://formspree.io/f/xxxx or your API URL"></label>
+            <label class="field" style="margin-bottom:12px"><span>Lead notification email</span><input type="email" id="setEmail" placeholder="hello@nbfcexpert.in"></label>
+            <label style="display:flex;gap:10px;align-items:center;font-size:14px;margin-bottom:16px"><input type="checkbox" id="setDemo" style="width:19px;height:19px;accent-color:var(--brand)"> Show demo data in dashboard</label>
+            <button class="btn btn-primary" id="saveSettings">Save settings</button>
+            <p style="color:var(--muted);font-size:13.5px;margin-top:14px">Today the public form opens the visitor's email app and also saves a copy <b>on that visitor's device</b>. To collect every enquiry centrally, create a free endpoint (Formspree / Web3Forms / Supabase / Firebase / Google Apps Script), paste its URL above <b>and</b> set the same URL as <code>formEndpoint</code> in <code>js/main.js</code>, then redeploy. The dashboard can then be pointed at your backend's list API.</p>
+          </div>
+          <div style="display:grid;gap:16px">
+            <div class="panel"><div class="panel-head"><div><h2>Security</h2><p>Dashboard access</p></div></div>
+              <label class="field" style="margin-bottom:12px"><span>Change admin passcode</span><input type="password" id="setPasscode" placeholder="New passcode (min 6 characters)"></label>
+              <button class="btn btn-ghost" id="changePass">Update passcode</button>
+              <p style="color:var(--muted);font-size:13.5px">⚠️ This gate runs in the browser only — anyone with the files can bypass it. For production, protect <code>/admin/</code> with Cloudflare Access, Netlify Identity, or your server's auth, and serve real data only after login.</p>
+            </div>
+            <div class="panel"><div class="panel-head"><div><h2>Data Management</h2><p>Export, import &amp; reset</p></div></div>
+              <div style="display:flex;gap:9px;flex-wrap:wrap">
+                <button class="btn btn-ghost btn-sm" id="exportAll">⬇ Export all (JSON)</button>
+                <button class="btn btn-ghost btn-sm" id="exportCsv">⬇ Enquiries (CSV)</button>
+                <label class="btn btn-ghost btn-sm" style="cursor:pointer">⬆ Import JSON<input type="file" id="importFile" accept=".json" hidden></label>
+                <button class="btn btn-ghost btn-sm" id="resetDemo">↺ Reset demo data</button>
+                <button class="btn btn-danger btn-sm" id="wipeAll">Delete all local data</button>
+              </div>
+              <p style="color:var(--muted);font-size:13.5px;margin-top:12px">Data on this device is stored in your browser (localStorage). Export regularly if you use this dashboard as your working inbox.</p>
+            </div>
+            <div class="panel"><div class="panel-head"><div><h2>Expected Enquiry Payload</h2><p>What the website form POSTs</p></div></div>
+<pre class="code">POST {endpoint}
+{
+  "name": "Meera Iyer",
+  "email": "meera@company.in",
+  "phone": "98765 43210",
+  "organisation": "Northwind Finance",
+  "org_type": "NBFC",
+  "city": "Pune",
+  "service": "CERSAI",
+  "volume": "100 to 1,000",
+  "message": "Satisfactions are behind…"
+}</pre>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- DRAWER -->
+<div class="overlay" id="overlay"></div>
+<aside class="drawer" id="drawer" aria-label="Enquiry details">
+  <div class="drawer-head"><div style="display:flex;gap:13px;align-items:center"><span class="avatar" id="dAvatar">–</span><div><h2 id="dName">—</h2><p style="color:var(--muted);margin:0;font-size:13px" id="dMeta">—</p></div></div><button class="icon-btn" id="closeDrawer" style="margin-left:auto" aria-label="Close">✕</button></div>
+  <div style="display:flex;gap:8px;margin-bottom:16px"><span class="badge st-new" id="dStatusBadge">New</span><span class="src" id="dSource">Live</span><span class="prio" id="dPrio"></span></div>
+  <div class="contact-actions">
+    <a class="btn btn-primary btn-sm" id="dCall" href="#">📞 Call</a>
+    <a class="btn btn-ghost btn-sm" id="dMail" href="#">✉️ Email</a>
+    <a class="btn btn-ghost btn-sm" id="dWa" href="#" target="_blank" rel="noopener">💬 WhatsApp</a>
+  </div>
+  <div class="detail-grid" id="dGrid"></div>
+  <h3 style="font-size:15px;margin:20px 0 8px">Message</h3><div class="msg-box" id="dMsg">—</div>
+  <div class="form-grid" style="margin-top:20px">
+    <label class="field"><span>Status</span><select id="dStatus"><option>New</option><option>Contacted</option><option>In Progress</option><option>Qualified</option><option>Converted</option><option>Closed</option></select></label>
+    <label class="field"><span>Priority</span><select id="dPriority"><option>High</option><option>Medium</option><option>Low</option></select></label>
+    <label class="field span2"><span>Internal note (only you see this)</span><textarea id="dNote" placeholder="e.g. Called 3 Dec, asked for CERSAI satisfaction quote…"></textarea></label>
+  </div>
+  <div style="display:flex;gap:9px;margin-top:18px;flex-wrap:wrap"><button class="btn btn-primary" id="dSave">Save changes</button><button class="btn btn-ghost" id="dCopy">Copy brief</button><button class="btn btn-danger" id="dDelete" style="margin-left:auto">Delete</button></div>
+</aside>
+
+<!-- NEW ENQUIRY MODAL -->
+<div class="modal-wrap" id="modalWrap" hidden>
+  <div class="modal">
+    <div class="drawer-head"><h2>Add enquiry manually</h2><button class="icon-btn" id="closeModal" style="margin-left:auto" aria-label="Close">✕</button></div>
+    <form id="newForm"><div class="form-grid">
+      <label class="field"><span>Full name *</span><input name="name" required placeholder="Full name"></label>
+      <label class="field"><span>Work email</span><input name="email" type="email" placeholder="you@company.in"></label>
+      <label class="field"><span>Mobile</span><input name="phone" placeholder="98765 43210"></label>
+      <label class="field"><span>Organisation *</span><input name="organisation" required placeholder="Company name"></label>
+      <label class="field"><span>Organisation type</span><select name="org_type"><option>NBFC</option><option>Fintech / LSP</option><option>DSA</option><option>Small finance company</option><option>Housing or other lender</option><option>Other</option></select></label>
+      <label class="field"><span>City</span><input name="city" placeholder="City"></label>
+      <label class="field"><span>Service *</span><select name="service"><option>RBI and NBFC compliance</option><option>Credit bureau reporting</option><option>CERSAI</option><option>CKYC</option><option>Loan documentation</option><option>MIS and Excel</option><option>Not sure yet — help me scope it</option></select></label>
+      <label class="field"><span>Priority</span><select name="priority"><option>Medium</option><option>High</option><option>Low</option></select></label>
+      <label class="field span2"><span>Message / note</span><textarea name="message" placeholder="What do they need?"></textarea></label>
+    </div>
+    <div style="display:flex;gap:9px;margin-top:18px"><button class="btn btn-primary" type="submit">Add enquiry</button><button class="btn btn-ghost" type="button" id="cancelModal">Cancel</button></div></form>
+  </div>
+</div>
+
+<script src="../js/admin.js"></script>
+</body></html>
