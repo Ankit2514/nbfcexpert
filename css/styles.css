@@ -53,6 +53,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .mark{width:44px;height:44px;border-radius:13px;background:var(--grad);color:#fff;display:grid;place-items:center;font-family:var(--head);font-weight:800;font-size:19px;box-shadow:0 8px 20px rgba(11,79,216,.35);position:relative;overflow:hidden}
 .mark::after{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.35),transparent 65%);transform:translateX(-120%);animation:shine 4.5s ease infinite}
 @keyframes shine{0%,70%{transform:translateX(-120%)}90%,100%{transform:translateX(120%)}}
+.brand-logo{height:56px;width:auto;max-width:240px;object-fit:contain;display:block;background:#fff;border-radius:11px;padding:4px 8px;border:1px solid var(--line);box-shadow:0 6px 18px rgba(2,12,30,.12)}
+.footer-logo{height:54px;width:auto;max-width:230px;object-fit:contain;display:block;background:#fff;border-radius:11px;padding:5px 9px;margin-bottom:12px}
+@media(max-width:640px){.brand-logo{height:44px;max-width:185px}}
 .brand-text{display:flex;flex-direction:column;line-height:1.1}
 .brand-text strong{font-family:var(--head);font-weight:800;letter-spacing:.06em;font-size:15px}
 .brand-text small{color:var(--muted);font-size:12px}
