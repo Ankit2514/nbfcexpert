@@ -47,6 +47,7 @@
       <button data-view="enquiries">📥 Enquiries <span class="cnt" id="newCount" hidden>0</span></button>
       <button data-view="visitors">👥 Visitors</button>
       <button data-view="services">🧩 Services</button>
+      <button data-view="calendar">🗓️ Calendar</button>
     </nav>
     <p class="side-label">System</p>
     <nav class="side-nav">
@@ -150,6 +151,32 @@
       <section data-view-panel="services" hidden>
         <div class="svc-cards" id="svcCards"></div>
         <div class="panel"><div class="panel-head"><div><h2>Demand by Service</h2><p>Enquiries per service line — click a card above to filter the queue</p></div></div><div id="svcBars"></div></div>
+      </section>
+
+      <!-- CALENDAR -->
+      <section data-view-panel="calendar" hidden>
+        <div class="banner" style="display:flex">
+          <span style="font-size:20px">🗓️</span>
+          <div><b>You control this calendar.</b><p>Add, edit or delete recurring compliance tasks below — changes appear instantly on the public <a href="../calendar.html" style="color:var(--brand);font-weight:700">Compliance Calendar</a> in this browser, and the month preview updates live. (Like other dashboard data, edits are stored on this device until a backend is connected.)</p></div>
+          <a class="btn btn-ghost btn-sm" href="../calendar.html" style="margin-left:auto;white-space:nowrap">View public ↗</a>
+        </div>
+        <div class="grid-2">
+          <div class="panel"><div class="panel-head"><div><h2 id="calPrevTitle">Month Preview</h2><p>Exactly what visitors see</p></div>
+            <div class="right" style="display:flex;gap:7px"><button class="btn btn-ghost btn-sm" id="calPrevBtn" type="button">←</button><button class="btn btn-ghost btn-sm" id="calNextBtn" type="button">→</button></div></div>
+            <div class="acal-week"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
+            <div class="acal-grid" id="calPreview"></div>
+            <div id="calDayDetail" style="margin-top:14px"></div>
+          </div>
+          <div class="panel"><div class="panel-head"><div><h2>Calendar Events</h2><p id="calCount">—</p></div><div class="right"><button class="btn btn-primary btn-sm" id="addCalBtn" type="button">+ Add Event</button></div></div>
+            <div class="toolbar" style="margin-bottom:12px">
+              <label class="search grow" style="margin:0;min-width:170px"><span>🔍</span><input type="search" id="calSearch" placeholder="Search events…"></label>
+              <select id="calFilterSvc" style="width:auto"><option value="">All services</option><option value="rbi">RBI / DNBS</option><option value="bureau">Credit Bureau</option><option value="cersai">CERSAI</option><option value="ckyc">CKYC</option><option value="docs">Documents</option><option value="mis">MIS</option></select>
+              <select id="calFilterRecur" style="width:auto"><option value="">All frequencies</option><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option><option value="annual">Annual</option><option value="date">One-off date</option></select>
+            </div>
+            <div id="calList"></div>
+            <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" id="resetCalBtn" type="button">↺ Reset to default calendar</button></div>
+          </div>
+        </div>
       </section>
 
       <!-- SETTINGS -->
@@ -283,6 +310,25 @@
   </div>
 </div>
 
+<!-- CALENDAR EVENT EDITOR -->
+<div class="modal-wrap" id="calModalWrap" hidden>
+  <div class="modal">
+    <div class="drawer-head"><h2 id="calModalTitle">Add calendar event</h2><button class="icon-btn" id="closeCalModal" type="button" style="margin-left:auto" aria-label="Close">✕</button></div>
+    <form id="calForm"><div class="form-grid">
+      <label class="field span2"><span>Event title *</span><input name="title" required placeholder="e.g. Bureau submission, DNBS filing, Audit committee"></label>
+      <label class="field"><span>Service *</span><select name="svc"><option value="rbi">🏛️ RBI / DNBS</option><option value="bureau">📊 Credit Bureau</option><option value="cersai">🏠 CERSAI</option><option value="ckyc">🪪 CKYC</option><option value="docs">📄 Documents</option><option value="mis">📈 MIS</option></select></label>
+      <label class="field"><span>Repeats *</span><select name="recur" id="calRecur"><option value="monthly">Monthly</option><option value="quarterly">Quarterly (Jan/Apr/Jul/Oct)</option><option value="annual">Annual (specific month)</option><option value="date">One-off (specific date)</option></select></label>
+      <label class="field" id="calDayField"><span>Day of month (1–31)</span><input name="day" id="calDay" type="number" min="1" max="31" value="15"></label>
+      <label class="field" id="calMonthField" hidden><span>Month</span><select name="month" id="calMonth"><option value="1">January</option><option value="2">February</option><option value="3">March</option><option value="4">April</option><option value="5">May</option><option value="6">June</option><option value="7">July</option><option value="8">August</option><option value="9">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option></select></label>
+      <label class="field" id="calDateField" hidden><span>Specific date</span><input name="date" id="calDate" type="date"></label>
+      <label class="field span2"><span>Description</span><textarea name="desc" placeholder="What happens on this day? e.g. Submissions to all four bureaus; rejects logged."></textarea></label>
+    </div>
+    <p style="color:var(--muted);font-size:13px;margin-top:12px">Monthly/quarterly events repeat automatically. For month-end tasks in short months, the event lands on the last day of that month.</p>
+    <div style="display:flex;gap:9px;margin-top:16px"><button class="btn btn-primary" type="submit" id="calSaveBtn">Add event</button><button class="btn btn-ghost" type="button" id="cancelCalModal">Cancel</button></div></form>
+  </div>
+</div>
+
+<script src="../js/calendar.js"></script>
 <script src="../js/admin.js"></script>
 <script src="../js/pwa.js"></script>
 </body></html>

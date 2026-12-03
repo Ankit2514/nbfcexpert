@@ -126,7 +126,8 @@
   }
 
   /* ---------- state ---------- */
-  var state = { view: "overview", page: 1, currentId: null, selected: {} };
+  var state = { view: "overview", page: 1, currentId: null, selected: {}, calCursor: new Date(), calSelected: new Date(), editCalId: null };
+  state.calCursor.setDate(1);
   function realEnquiries() { return read(ENQ_KEY, []); }
   function demoEnquiries() { return read(DEMO_ENQ, []); }
   function allEnquiries() {
@@ -163,7 +164,7 @@
   $("#logoutBtn").addEventListener("click", function () { try { sessionStorage.removeItem(AUTH); } catch (e) {} location.reload(); });
 
   /* ---------- navigation ---------- */
-  var TITLES = { overview: ["Overview", "What's happening on nbfcexpert.in"], enquiries: ["Enquiries", "Every lead in one queue — search, filter, update"], visitors: ["Visitors", "Who is visiting, from where, on what"], services: ["Services", "Demand across your six service lines"], settings: ["Settings & Data", "Backend, security and your local data"] };
+  var TITLES = { overview: ["Overview", "What's happening on nbfcexpert.in"], enquiries: ["Enquiries", "Every lead in one queue — search, filter, update"], visitors: ["Visitors", "Who is visiting, from where, on what"], services: ["Services", "Demand across your six service lines"], calendar: ["Compliance Calendar", "Add, edit and organise recurring NBFC tasks"], settings: ["Settings & Data", "Backend, security and your local data"] };
   function switchView(v) {
     state.view = v;
     $$(".side-nav button[data-view]").forEach(function (b) { b.classList.toggle("active", b.dataset.view === v); });
@@ -341,7 +342,7 @@
   }
   function closeDrawer() { $("#drawer").classList.remove("open"); $("#overlay").classList.remove("show"); }
   $("#closeDrawer").addEventListener("click", closeDrawer); $("#overlay").addEventListener("click", closeDrawer);
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { closeDrawer(); $("#modalWrap").hidden = true; } });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { closeDrawer(); $("#modalWrap").hidden = true; var cm = $("#calModalWrap"); if (cm) cm.hidden = true; } });
   $("#dSave").addEventListener("click", function () {
     var e = findEnquiry(state.currentId); if (!e) return;
     e.status = $("#dStatus").value; e.priority = $("#dPriority").value; e.note = $("#dNote").value; saveEnquiry(e);
@@ -449,6 +450,98 @@
     bars($("#svcBars"), SERVICES.map(function (s) { return [SHORT[s], all.filter(function (e) { return e.service === s; }).length]; }).sort(function (a, b) { return b[1] - a[1]; }), function (i) { return COLORS[i % COLORS.length]; });
   }
 
+  /* ---------- compliance calendar manager ---------- */
+  var CAL = window.NBFC_CAL;
+  function calAll() { return CAL ? CAL.load() : []; }
+  function renderCalendar() {
+    if (!CAL) return;
+    var list = calAll();
+    /* month preview */
+    var y = state.calCursor.getFullYear(), m = state.calCursor.getMonth();
+    $("#calPrevTitle").textContent = state.calCursor.toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+    var startOffset = (new Date(y, m, 1).getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate(), today = new Date(), html = "";
+    for (var i = 0; i < startOffset; i++) html += '<div class="acal-day empty"></div>';
+    for (var d = 1; d <= days; d++) {
+      var evs = CAL.eventsForDate(new Date(y, m, d), list);
+      var isToday = today.getFullYear() === y && today.getMonth() === m && today.getDate() === d;
+      var isSel = state.calSelected && state.calSelected.getFullYear() === y && state.calSelected.getMonth() === m && state.calSelected.getDate() === d;
+      html += '<button type="button" class="acal-day' + (isToday ? " today" : "") + (isSel ? " selected" : "") + '" data-acal-day="' + d + '"><b>' + d + '</b><span class="acal-dots">' + evs.map(function (e) { return '<i style="background:' + CAL.COLORS[e.svc] + '"></i>'; }).join("") + "</span></button>";
+    }
+    $("#calPreview").innerHTML = html;
+    $$("#calPreview [data-acal-day]").forEach(function (b) { b.addEventListener("click", function () { state.calSelected = new Date(y, m, parseInt(b.dataset.acalDay, 10)); renderCalendar(); }); });
+    var sel = state.calSelected, sev = sel ? CAL.eventsForDate(sel, list) : [];
+    $("#calDayDetail").innerHTML = "<b style='font-size:14px'>" + (sel ? sel.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" }) : "") + "</b>" +
+      (sev.length ? sev.map(function (e) { return '<div class="cal-event-row"><span class="dot" style="background:' + CAL.COLORS[e.svc] + '"></span><div style="flex:1"><b>' + esc(e.title) + '</b><small>' + esc(CAL.LABELS[e.svc] || e.svc) + " · " + esc(e.desc || "") + '</small></div><button class="btn btn-ghost btn-sm" data-cal-edit="' + e.id + '">Edit</button></div>'; }).join("") : '<p style="color:var(--muted);font-size:13.5px">No events this day. Click + Add Event to schedule one.</p>');
+    /* management list */
+    var q = ($("#calSearch").value || "").toLowerCase(), fs = $("#calFilterSvc").value, fr = $("#calFilterRecur").value;
+    var filtered = list.filter(function (e) {
+      if (fs && e.svc !== fs) return false; if (fr && e.recur !== fr) return false;
+      if (q && !(e.title + " " + (e.desc || "")).toLowerCase().includes(q)) return false;
+      return true;
+    });
+    $("#calCount").textContent = filtered.length + " of " + list.length + " events";
+    var groups = [["monthly", "🗓️ Monthly"], ["quarterly", "📆 Quarterly"], ["annual", "📅 Annual"], ["date", "📌 One-off Dates"]];
+    $("#calList").innerHTML = groups.map(function (g) {
+      var rows = filtered.filter(function (e) { return e.recur === g[0]; });
+      if (!rows.length) return "";
+      rows.sort(function (a, b) { return ((a.month || 0) - (b.month || 0)) || ((a.day || 0) - (b.day || 0)) || String(a.date || "").localeCompare(String(b.date || "")); });
+      return '<p class="cal-group">' + g[1] + "</p>" + rows.map(function (e) {
+        return '<div class="cal-event-row"><span class="dot" style="background:' + CAL.COLORS[e.svc] + '"></span><div style="flex:1;min-width:0"><b>' + esc(e.title) + '</b><small>' + esc(CAL.LABELS[e.svc] || e.svc) + " · " + esc(CAL.recurLabel(e)) + (e.desc ? " — " + esc(e.desc) : "") + '</small></div><button class="btn btn-ghost btn-sm" data-cal-edit="' + e.id + '">✏️ Edit</button><button class="btn btn-danger btn-sm" data-cal-del="' + e.id + '">Delete</button></div>';
+      }).join("");
+    }).join("") || '<p style="color:var(--muted)">No events match. Add your first event above.</p>';
+    $$("#calList [data-cal-edit], #calDayDetail [data-cal-edit]").forEach(function (b) { b.addEventListener("click", function () { openCalEditor(calAll().find(function (x) { return x.id === b.dataset.calEdit; })); }); });
+    $$("#calList [data-cal-del]").forEach(function (b) { b.addEventListener("click", function () {
+      var e = calAll().find(function (x) { return x.id === b.dataset.calDel; });
+      if (!e || !confirm("Delete calendar event “" + e.title + "”?")) return;
+      CAL.save(calAll().filter(function (x) { return x.id !== e.id; }));
+      toast("Calendar event deleted ✓"); renderCalendar();
+    }); });
+  }
+  ["calSearch", "calFilterSvc", "calFilterRecur"].forEach(function (id) { $("#" + id).addEventListener("input", renderCalendar); $("#" + id).addEventListener("change", renderCalendar); });
+  $("#calPrevBtn").addEventListener("click", function () { state.calCursor.setMonth(state.calCursor.getMonth() - 1); renderCalendar(); });
+  $("#calNextBtn").addEventListener("click", function () { state.calCursor.setMonth(state.calCursor.getMonth() + 1); renderCalendar(); });
+  $("#resetCalBtn").addEventListener("click", function () { if (!confirm("Reset the calendar to the default NBFC schedule? Your custom events will be removed.")) return; CAL.reset(); toast("Calendar reset to defaults ✓"); renderCalendar(); });
+  function calFieldToggle() {
+    var r = $("#calRecur").value;
+    $("#calDayField").hidden = r === "date";
+    $("#calMonthField").hidden = r !== "annual";
+    $("#calDateField").hidden = r !== "date";
+  }
+  $("#calRecur").addEventListener("change", calFieldToggle);
+  function openCalEditor(e) {
+    state.editCalId = e ? e.id : null;
+    var f = $("#calForm");
+    $("#calModalTitle").textContent = e ? "Edit calendar event" : "Add calendar event";
+    $("#calSaveBtn").textContent = e ? "Save changes" : "Add event";
+    f.elements.title.value = e ? e.title : "";
+    f.elements.svc.value = e ? e.svc : "rbi";
+    f.elements.recur.value = e ? e.recur : "monthly";
+    f.elements.day.value = e && e.day ? e.day : (state.calSelected ? state.calSelected.getDate() : 15);
+    f.elements.month.value = e && e.month ? e.month : ((state.calSelected ? state.calSelected.getMonth() : 0) + 1);
+    f.elements.date.value = e && e.date ? e.date : (state.calSelected ? CAL.iso(state.calSelected) : "");
+    f.elements.desc.value = e ? (e.desc || "") : "";
+    calFieldToggle();
+    $("#calModalWrap").hidden = false;
+  }
+  $("#addCalBtn").addEventListener("click", function () { openCalEditor(null); });
+  $("#closeCalModal").addEventListener("click", function () { $("#calModalWrap").hidden = true; });
+  $("#cancelCalModal").addEventListener("click", function () { $("#calModalWrap").hidden = true; });
+  $("#calForm").addEventListener("submit", function (ev) {
+    ev.preventDefault(); var f = new FormData(ev.target);
+    var recur = f.get("recur"), day = Math.min(31, Math.max(1, parseInt(f.get("day"), 10) || 1));
+    var item = { id: state.editCalId || uid(), title: String(f.get("title") || "").trim(), svc: f.get("svc"), recur: recur, desc: String(f.get("desc") || "").trim() };
+    if (!item.title) return toast("Give the event a title");
+    if (recur === "date") { item.date = f.get("date"); if (!item.date) return toast("Pick the specific date"); var dp = new Date(item.date + "T00:00:00"); item.day = dp.getDate(); item.month = dp.getMonth() + 1; }
+    else if (recur === "annual") { item.day = day; item.month = parseInt(f.get("month"), 10) || 1; }
+    else item.day = day;
+    var list = calAll(), idx = list.findIndex(function (x) { return x.id === item.id; });
+    if (idx >= 0) list[idx] = item; else list.push(item);
+    CAL.save(list);
+    $("#calModalWrap").hidden = true;
+    toast((state.editCalId ? "Calendar event updated ✓ " : "Calendar event added ✓ ") + item.title);
+    state.editCalId = null; renderCalendar();
+  });
+
   /* ---------- settings & data ---------- */
   function toCSV(list) {
     var head = ["Date", "Ticket No", "Name", "Email", "Phone", "Organisation", "Org Type", "City", "Service", "Volume", "Status", "Priority", "Source", "Message", "Note"];
@@ -502,6 +595,7 @@
     if (state.view === "enquiries") renderEnquiries();
     if (state.view === "visitors") renderVisitors();
     if (state.view === "services") renderServices();
+    if (state.view === "calendar") renderCalendar();
     var newCount = allEnquiries().filter(function (e) { return e.status === "New"; }).length;
     var nb = $("#newCount"); if (nb) { nb.hidden = !newCount; nb.textContent = newCount; }
   }

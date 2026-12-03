@@ -377,35 +377,12 @@ function showSuccess(form,data,mode){
 /* compliance calendar */
 var calGrid=$("[data-cal-grid]");
 if(calGrid){
-  var CAL_COLORS={rbi:"#0b4fd8",bureau:"#0ea5a4",cersai:"#7c5cff",ckyc:"#f59e0b",docs:"#ef4444",mis:"#22c55e"};
-  var CAL_LABELS={rbi:"RBI / DNBS",bureau:"Credit Bureau",cersai:"CERSAI",ckyc:"CKYC",docs:"Documents",mis:"MIS"};
-  var CAL_EVENTS=[
-    {day:3,svc:"bureau",title:"Bureau data freeze",desc:"Loan-book snapshot frozen; validation checks run before submission."},
-    {day:5,svc:"ckyc",title:"CKYC upload batch",desc:"New KYC records uploaded; KIN download and pending queue review."},
-    {day:7,svc:"bureau",title:"Bureau submission",desc:"Submissions to CIBIL, CRIF High Mark, Equifax & Experian; rejects logged."},
-    {day:10,svc:"cersai",title:"CERSAI registrations",desc:"New security-interest charges registered; modification requests filed."},
-    {day:12,svc:"bureau",title:"Bureau rejection queue",desc:"Rejects and disputes worked with the lending team until closure."},
-    {day:14,svc:"ckyc",title:"CKYC reconciliation",desc:"KIN vs core-system match; unmatched records cleaned up."},
-    {day:15,svc:"cersai",title:"CERSAI satisfactions",desc:"Satisfaction filings for closed loans; central register review."},
-    {day:18,svc:"docs",title:"Documentation cycle",desc:"Agreements, ICD papers and board-resolution formats issued/refreshed."},
-    {day:20,svc:"rbi",title:"RBI data pack",desc:"Return data compiled and maker-checker validation for DNBS filings."},
-    {day:22,svc:"mis",title:"Portfolio MIS build",desc:"Delinquency, collection and portfolio cuts prepared from core exports."},
-    {day:25,svc:"mis",title:"MIS dashboard release",desc:"Monthly compliance & portfolio dashboard shared with management."},
-    {day:27,svc:"docs",title:"Policy & format check",desc:"Fair Practice Code, outsourcing and internal-policy documents checked."},
-    {day:28,svc:"rbi",title:"Month-end compliance review",desc:"Exception log closed, next month's filing list and board note prepared."}
-  ];
-  var CAL_QUARTERLY=[
-    {day:15,svc:"rbi",title:"DNBS quarterly filing window",desc:"Quarterly RBI/DNBS return filed in the applicable window for your layer. Indicative — confirm your entity's due date."},
-    {day:16,svc:"cersai",title:"Quarterly register reconciliation",desc:"Book vs bureau vs CERSAI/CKYC three-way reconciliation for the quarter."}
-  ];
+  var CAL=window.NBFC_CAL||{COLORS:{rbi:"#0b4fd8",bureau:"#0ea5a4",cersai:"#7c5cff",ckyc:"#f59e0b",docs:"#ef4444",mis:"#22c55e"},LABELS:{rbi:"RBI / DNBS",bureau:"Credit Bureau",cersai:"CERSAI",ckyc:"CKYC",docs:"Documents",mis:"MIS"},load:function(){return[]},eventsForDate:function(){return[]}};
+  var CAL_COLORS=CAL.COLORS, CAL_LABELS=CAL.LABELS;
   var calState={cursor:new Date(),selected:new Date(),filter:"all"};
   calState.cursor.setDate(1);
   function calEventsFor(year,month,day){
-    var list=CAL_EVENTS.filter(function(e){return e.day===day});
-    var qMonths=[0,3,6,9]; // Jan, Apr, Jul, Oct
-    if(qMonths.indexOf(month)>-1) list=list.concat(CAL_QUARTERLY.filter(function(e){return e.day===day}));
-    if(month===3&&day===5) list.push({svc:"rbi",title:"Annual calendar rebuild",desc:"New financial-year filing calendar, policy reviews and audit plan set up. Indicative."});
-    return list;
+    return CAL.eventsForDate(new Date(year,month,day),CAL.load());
   }
   function renderCal(){
     var y=calState.cursor.getFullYear(), m=calState.cursor.getMonth();
