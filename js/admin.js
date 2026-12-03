@@ -18,6 +18,48 @@
   function read(k, fb) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? fb : v; } catch (e) { return fb; } }
   function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function makeTicket(ts) {
+    var d = new Date(ts || Date.now()), p = function (n) { return String(n).padStart(2, "0"); };
+    var chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", rand = "";
+    for (var i = 0; i < 6; i++) rand += chars[Math.floor(Math.random() * chars.length)];
+    return "NBFC-" + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + "-" + rand;
+  }
+  function ensureTickets(key) {
+    var list = read(key, []), changed = false;
+    if (!Array.isArray(list)) return;
+    list.forEach(function (e) { if (e && !e.ticketId) { e.ticketId = makeTicket(e.createdAt); changed = true; } });
+    if (changed) write(key, list);
+  }
+  /* ----- customer email builders ----- */
+  function confirmationBody(e) {
+    return ["Dear " + (e.name || "Customer") + ",", "", "Thank you for contacting NBFCEXPERT. Your enquiry has been received.", "", "Ticket No: " + e.ticketId, "Service: " + (e.service || ""), "Organisation: " + (e.organisation || ""), "Status: " + (e.status || "New"), "", "Please quote this Ticket No in every email, call or WhatsApp message about this enquiry. We will update you on this email as your enquiry progresses.", "", "— Team NBFCEXPERT", settings.email || "hello@nbfcexpert.in"].join("\n");
+  }
+  function updateBody(e, msg) {
+    return ["Dear " + (e.name || "Customer") + ",", "", msg || "", "", "Ticket No: " + e.ticketId, "Current status: " + (e.status || "New"), "Service: " + (e.service || ""), "", "Reply to this email quoting your Ticket No if you need anything else.", "", "— Team NBFCEXPERT", settings.email || "hello@nbfcexpert.in"].join("\n");
+  }
+  function updateTemplate(e, type) {
+    var svc = SHORT[e.service] || e.service || "your enquiry";
+    var map = {
+      received: "We have received your enquiry for " + svc + " and it is now in our queue. We will review it and get back to you on a business day.",
+      progress: "Good news — work on your " + svc + " enquiry is now in progress. We will share the next update as soon as this stage is complete.",
+      docs: "To move your " + svc + " enquiry forward, we need a few details from your side. Please reply to this email with the requested information — no customer KYC or account files yet, we will agree a secure channel if those are needed.",
+      call: "We would like to schedule a short call to discuss your " + svc + " enquiry. Please reply with a time that suits you, or simply respond to this email and we will coordinate.",
+      completed: "Your " + svc + " enquiry has been completed from our side. Thank you for choosing NBFCEXPERT — reply to this email quoting your ticket number if you need anything further.",
+      custom: ""
+    };
+    return map[type] != null ? map[type] : map.received;
+  }
+  function sendViaBackend(payload) {
+    if (!settings.endpoint) return Promise.resolve(false);
+    var isAppsScript = /script\.google\.com|script\.googleusercontent\.com/.test(settings.endpoint);
+    return fetch(settings.endpoint, { method: "POST", headers: { "Content-Type": isAppsScript ? "text/plain;charset=utf-8" : "application/json", Accept: "application/json" }, body: JSON.stringify(payload) })
+      .then(function (r) { return r.ok; }).catch(function () { return false; });
+  }
+  function openMailTo(to, subject, body) {
+    var a = document.createElement("a");
+    a.href = "mailto:" + encodeURIComponent(to || "") + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+    document.body.appendChild(a); a.click(); a.remove();
+  }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function initials(n) { return String(n || "?").trim().split(/\s+/).map(function (w) { return w[0]; }).slice(0, 2).join("").toUpperCase(); }
   function fmtDate(ts) { var d = new Date(ts); return d.toLocaleDateString("en-IN", { day: "numeric", month: "short" }) + ", " + d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }); }
@@ -61,7 +103,7 @@
     var enqs = people.map(function (p, i) {
       var svc = SERVICES[Math.floor(rnd() * 6)];
       var ts = now - Math.floor(rnd() * 13) * day - Math.floor(rnd() * 20) * 36e5;
-      return { id: "demo-" + i, createdAt: ts, name: p[0], email: p[0].split(" ")[0].toLowerCase() + "@" + p[1].toLowerCase().replace(/[^a-z]/g, "") + ".in", phone: "98" + String(700000000 + Math.floor(rnd() * 99999999)).slice(0, 8), organisation: p[1], orgType: p[2], city: p[3], service: svc, volume: vols[Math.floor(rnd() * vols.length)], message: msgs[svc], status: STATUSES[Math.min(5, Math.floor(rnd() * 4) + (i % 3 === 0 ? 1 : 0))], priority: ["High", "Medium", "Medium", "Low"][Math.floor(rnd() * 4)], note: "", source: "Demo", read: rnd() > 0.4 };
+      return { id: "demo-" + i, ticketId: makeTicket(ts), createdAt: ts, name: p[0], email: p[0].split(" ")[0].toLowerCase() + "@" + p[1].toLowerCase().replace(/[^a-z]/g, "") + ".in", phone: "98" + String(700000000 + Math.floor(rnd() * 99999999)).slice(0, 8), organisation: p[1], orgType: p[2], city: p[3], service: svc, volume: vols[Math.floor(rnd() * vols.length)], message: msgs[svc], status: STATUSES[Math.min(5, Math.floor(rnd() * 4) + (i % 3 === 0 ? 1 : 0))], priority: ["High", "Medium", "Medium", "Low"][Math.floor(rnd() * 4)], note: "", source: "Demo", read: rnd() > 0.4 };
     });
     enqs.sort(function (a, b) { return b.createdAt - a.createdAt; });
     if (enqs[0]) { enqs[0].status = "New"; enqs[0].read = false; }
@@ -217,7 +259,7 @@
     $$("#recentList [data-open]").forEach(bindOpen);
   }
   function rowHTML(e) {
-    return '<div class="enq-row" data-open="' + e.id + '"><span class="avatar">' + initials(e.name) + '</span><div style="flex:1;min-width:0"><b>' + esc(e.name) + (e.read ? "" : ' <span style="color:var(--brand)">●</span>') + '</b><small>' + esc(e.organisation || "") + " · " + esc(SHORT[e.service] || e.service) + '</small></div><span class="' + statusClass(e.status) + '">' + esc(e.status) + '</span><span class="src' + (e.source === "Live" ? " live" : "") + '">' + esc(e.source || "Live") + '</span><small style="color:var(--muted)">' + fmtDate(e.createdAt) + "</small></div>";
+    return '<div class="enq-row" data-open="' + e.id + '"><span class="avatar">' + initials(e.name) + '</span><div style="flex:1;min-width:0"><b>' + esc(e.name) + (e.read ? "" : ' <span style="color:var(--brand)">●</span>') + '</b><small>' + esc(e.organisation || "") + " · " + esc(SHORT[e.service] || e.service) + (e.ticketId ? " · " + esc(e.ticketId) : "") + '</small></div><span class="' + statusClass(e.status) + '">' + esc(e.status) + '</span><span class="src' + (e.source === "Live" ? " live" : "") + '">' + esc(e.source || "Live") + '</span><small style="color:var(--muted)">' + fmtDate(e.createdAt) + "</small></div>";
   }
   function bindOpen(el) { el.addEventListener("click", function () { openDrawer(el.dataset.open); }); }
 
@@ -226,7 +268,7 @@
     var q = ($("#enqSearch").value || "").toLowerCase(), st = $("#filterStatus").value, sv = $("#filterService").value, src = $("#filterSource").value;
     var list = allEnquiries().filter(function (e) {
       if (st && e.status !== st) return false; if (sv && e.service !== sv) return false; if (src && (e.source || "Live") !== src) return false;
-      if (q && ![e.name, e.email, e.phone, e.organisation, e.city, e.service, e.message].join(" ").toLowerCase().includes(q)) return false;
+      if (q && ![e.name, e.email, e.phone, e.organisation, e.city, e.service, e.message, e.ticketId].join(" ").toLowerCase().includes(q)) return false;
       return true;
     });
     var s = $("#sortBy").value, pr = { High: 0, Medium: 1, Low: 2 };
@@ -243,6 +285,7 @@
     $("#enqBody").innerHTML = slice.map(function (e) {
       return "<tr data-open=\"" + e.id + "\" class=\"" + (e.read ? "" : "unread") + "\"><td><input type=\"checkbox\" data-check=\"" + e.id + "\" " + (state.selected[e.id] ? "checked" : "") + "></td>" +
         '<td><div class="person"><span class="avatar">' + initials(e.name) + "</span><div><b>" + esc(e.name) + '</b><small>' + esc(e.email || e.phone || "") + "</small></div></div></td>" +
+        '<td><span class="ticket">' + esc(e.ticketId || "—") + "</span></td>" +
         "<td>" + esc(SHORT[e.service] || e.service) + '</td><td>' + esc(e.organisation || "—") + "<small style=\"display:block;color:var(--muted)\">" + esc(e.orgType || "") + "</small></td>" +
         "<td>" + fmtDate(e.createdAt) + '</td><td><span class="prio ' + String(e.priority || "Medium").toLowerCase() + '">' + esc(e.priority || "Medium") + "</span></td>" +
         '<td><span class="' + statusClass(e.status) + '">' + esc(e.status) + '</span> <span class="src' + (e.source === "Live" ? " live" : "") + '">' + esc(e.source || "Live") + "</span></td>" +
@@ -283,11 +326,14 @@
     var b = $("#dStatusBadge"); b.textContent = e.status; b.className = statusClass(e.status);
     var src = $("#dSource"); src.textContent = e.source || "Live"; src.className = "src" + (e.source === "Live" ? " live" : "");
     var pr = $("#dPrio"); pr.textContent = (e.priority || "Medium") + " priority"; pr.className = "prio " + String(e.priority || "Medium").toLowerCase();
+    $("#dTicket").textContent = "🎟️ " + (e.ticketId || "No ticket");
     $("#dCall").href = e.phone ? "tel:" + e.phone.replace(/\s/g, "") : "#";
-    $("#dMail").href = e.email ? "mailto:" + e.email + "?subject=" + encodeURIComponent("Re: Your NBFCEXPERT enquiry — " + (SHORT[e.service] || e.service)) : "#";
+    $("#dMail").href = e.email ? "mailto:" + e.email + "?subject=" + encodeURIComponent("NBFCEXPERT Update [" + (e.ticketId || "") + "] — " + (SHORT[e.service] || e.service)) + "&body=" + encodeURIComponent(updateBody(e, updateTemplate(e, "received"))) : "#";
     var digits = String(e.phone || "").replace(/\D/g, ""); if (digits.length === 10) digits = "91" + digits;
-    $("#dWa").href = digits ? "https://wa.me/" + digits + "?text=" + encodeURIComponent("Hello " + (e.name || "") + ", this is NBFCEXPERT regarding your enquiry about " + (SHORT[e.service] || e.service) + ".") : "#";
-    var rows = [["Email", e.email], ["Phone", e.phone], ["Organisation", e.organisation], ["Org type", e.orgType], ["City", e.city], ["Service", e.service], ["Volume / scale", e.volume], ["Received", fmtDate(e.createdAt)]];
+    $("#dWa").href = digits ? "https://wa.me/" + digits + "?text=" + encodeURIComponent("Hello " + (e.name || "") + ", this is NBFCEXPERT regarding your enquiry [" + (e.ticketId || "") + "] about " + (SHORT[e.service] || e.service) + ". Current status: " + (e.status || "New") + ".") : "#";
+    var rows = [["Ticket No", e.ticketId], ["Email", e.email], ["Phone", e.phone], ["Organisation", e.organisation], ["Org type", e.orgType], ["City", e.city], ["Service", e.service], ["Volume / scale", e.volume], ["Received", fmtDate(e.createdAt)]];
+    $("#dUpdateType").value = e.status === "Converted" || e.status === "Closed" ? "completed" : (e.status === "New" ? "received" : "progress");
+    $("#dUpdateMsg").value = updateTemplate(e, $("#dUpdateType").value);
     $("#dGrid").innerHTML = rows.filter(function (r) { return r[1]; }).map(function (r) { return '<div class="detail-item"><span>' + r[0] + "</span><b>" + esc(r[1]) + "</b></div>"; }).join("");
     $("#dMsg").textContent = e.message || "No message provided.";
     $("#dStatus").value = e.status || "New"; $("#dPriority").value = e.priority || "Medium"; $("#dNote").value = e.note || "";
@@ -308,8 +354,53 @@
   });
   $("#dCopy").addEventListener("click", function () {
     var e = findEnquiry(state.currentId); if (!e) return;
-    var txt = ["NBFCEXPERT ENQUIRY", "Name: " + e.name, "Email: " + (e.email || ""), "Phone: " + (e.phone || ""), "Organisation: " + (e.organisation || ""), "Service: " + e.service, "Status: " + e.status, "Message: " + (e.message || "")].join("\n");
+    var txt = ["NBFCEXPERT ENQUIRY", "Ticket No: " + (e.ticketId || ""), "Name: " + e.name, "Email: " + (e.email || ""), "Phone: " + (e.phone || ""), "Organisation: " + (e.organisation || ""), "Service: " + e.service, "Status: " + e.status, "Message: " + (e.message || "")].join("\n");
     if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { toast("Brief copied ✓"); });
+  });
+
+  /* ----- send update / confirmation to customer ----- */
+  $("#dUpdateType").addEventListener("change", function () {
+    var e = findEnquiry(state.currentId); if (!e) return;
+    $("#dUpdateMsg").value = updateTemplate(e, $("#dUpdateType").value);
+  });
+  function logUpdate(e, channel) {
+    var stamp = new Date().toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+    e.note = ((e.note || "") + (e.note ? "\n" : "") + "[" + stamp + " · " + channel + "] Update sent (" + $("#dUpdateType").value + ") — status: " + e.status).trim();
+    saveEnquiry(e);
+  }
+  $("#dMailUpdate").addEventListener("click", function () {
+    var e = findEnquiry(state.currentId); if (!e) return;
+    if (!e.email) return toast("No email address on this enquiry");
+    e.status = $("#dStatus").value; saveEnquiry(e);
+    openMailTo(e.email, "NBFCEXPERT Update [" + e.ticketId + "] — " + (SHORT[e.service] || e.service), updateBody(e, $("#dUpdateMsg").value));
+    logUpdate(e, "Email app"); toast("Email draft opened — press Send in your mail app"); render();
+  });
+  $("#dSendUpdate").addEventListener("click", function () {
+    var e = findEnquiry(state.currentId); if (!e) return;
+    if (!e.email) return toast("No email address on this enquiry");
+    e.status = $("#dStatus").value; e.priority = $("#dPriority").value; saveEnquiry(e);
+    var subject = "NBFCEXPERT Update [" + e.ticketId + "] — " + (SHORT[e.service] || e.service);
+    var body = updateBody(e, $("#dUpdateMsg").value);
+    if (!settings.endpoint) {
+      openMailTo(e.email, subject, body); logUpdate(e, "Email app (no backend)");
+      toast("No backend connected — opened your email app instead. Connect Code.gs in Settings for one-click sending."); render(); return;
+    }
+    toast("Sending email update…");
+    sendViaBackend({ action: "admin_update", ticket_id: e.ticketId, to: e.email, email: e.email, name: e.name, service: e.service, status: e.status, subject: subject, message: body })
+      .then(function (ok) {
+        if (ok) { logUpdate(e, "Backend email"); toast("Email update sent to " + e.email + " ✓ [" + e.ticketId + "]"); }
+        else { openMailTo(e.email, subject, body); toast("Backend did not respond — opened your email app instead"); }
+        render();
+      });
+  });
+  $("#dResendConf").addEventListener("click", function () {
+    var e = findEnquiry(state.currentId); if (!e) return;
+    if (!e.email) return toast("No email address on this enquiry");
+    var subject = "NBFCEXPERT — Enquiry confirmed [" + e.ticketId + "]";
+    if (!settings.endpoint) { openMailTo(e.email, subject, confirmationBody(e)); toast("Confirmation draft opened — press Send"); return; }
+    toast("Resending confirmation…");
+    sendViaBackend({ action: "resend_confirmation", ticket_id: e.ticketId, to: e.email, email: e.email, name: e.name, service: e.service, organisation: e.organisation, status: e.status, subject: subject, message: confirmationBody(e) })
+      .then(function (ok) { toast(ok ? "Confirmation resent to " + e.email + " ✓" : "Backend did not respond — try Open in Email App"); });
   });
 
   /* ---------- new enquiry ---------- */
@@ -318,8 +409,8 @@
   $("#cancelModal").addEventListener("click", function () { $("#modalWrap").hidden = true; });
   $("#newForm").addEventListener("submit", function (ev) {
     ev.preventDefault(); var f = new FormData(ev.target);
-    var item = { id: uid(), createdAt: Date.now(), name: f.get("name"), email: f.get("email"), phone: f.get("phone"), organisation: f.get("organisation"), orgType: f.get("org_type"), city: f.get("city"), service: f.get("service"), volume: "", message: f.get("message"), status: "New", priority: f.get("priority") || "Medium", note: "", source: "Manual", read: false };
-    saveEnquiry(item); ev.target.reset(); $("#modalWrap").hidden = true; toast("Enquiry added ✓"); switchView("enquiries");
+    var item = { id: uid(), ticketId: makeTicket(), createdAt: Date.now(), name: f.get("name"), email: f.get("email"), phone: f.get("phone"), organisation: f.get("organisation"), orgType: f.get("org_type"), city: f.get("city"), service: f.get("service"), volume: "", message: f.get("message"), status: "New", priority: f.get("priority") || "Medium", note: "", source: "Manual", read: false };
+    saveEnquiry(item); ev.target.reset(); $("#modalWrap").hidden = true; toast("Enquiry added ✓ Ticket " + item.ticketId); switchView("enquiries");
   });
 
   /* ---------- visitors ---------- */
@@ -360,9 +451,9 @@
 
   /* ---------- settings & data ---------- */
   function toCSV(list) {
-    var head = ["Date", "Name", "Email", "Phone", "Organisation", "Org Type", "City", "Service", "Volume", "Status", "Priority", "Source", "Message", "Note"];
+    var head = ["Date", "Ticket No", "Name", "Email", "Phone", "Organisation", "Org Type", "City", "Service", "Volume", "Status", "Priority", "Source", "Message", "Note"];
     function q(v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; }
-    return [head.join(",")].concat(list.map(function (e) { return [new Date(e.createdAt).toISOString(), e.name, e.email, e.phone, e.organisation, e.orgType, e.city, e.service, e.volume, e.status, e.priority, e.source, e.message, e.note].map(q).join(","); })).join("\n");
+    return [head.join(",")].concat(list.map(function (e) { return [new Date(e.createdAt).toISOString(), e.ticketId, e.name, e.email, e.phone, e.organisation, e.orgType, e.city, e.service, e.volume, e.status, e.priority, e.source, e.message, e.note].map(q).join(","); })).join("\n");
   }
   function download(name, content, type) {
     var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([content], { type: type || "application/octet-stream" })); a.download = name; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 800);
@@ -397,7 +488,7 @@
         if (!Array.isArray(list)) throw new Error("bad");
         var existing = realEnquiries(), ids = {}; existing.forEach(function (x) { ids[x.id] = 1; });
         var added = 0;
-        list.forEach(function (x) { if (x && x.name && !ids[x.id]) { x.source = x.source || "Manual"; x.status = x.status || "New"; existing.push(x); added++; } });
+        list.forEach(function (x) { if (x && x.name && !ids[x.id]) { x.source = x.source || "Manual"; x.status = x.status || "New"; if (!x.ticketId) x.ticketId = makeTicket(x.createdAt); existing.push(x); added++; } });
         write(ENQ_KEY, existing); toast("Imported " + added + " enquiries ✓"); render();
       } catch (err) { toast("Import failed — invalid JSON file"); }
     };
@@ -417,5 +508,6 @@
   window.addEventListener("resize", function () { if (state.view === "overview" || state.view === "visitors") render(); });
 
   seedDemo();
+  ensureTickets(ENQ_KEY); ensureTickets(DEMO_ENQ);
   if (isAuthed()) showApp();
 })();

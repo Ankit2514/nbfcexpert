@@ -48,11 +48,17 @@ $$("[data-year]").forEach(function(n){n.textContent=String(new Date().getFullYea
     localStorage.setItem("nbfc_visits_v1",JSON.stringify(visits));
   }catch(e){}
 })();
+function makeTicket(){
+  var d=new Date(),p=function(n){return String(n).padStart(2,"0")};
+  var chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",rand="";
+  for(var i=0;i<6;i++)rand+=chars[Math.floor(Math.random()*chars.length)];
+  return "NBFC-"+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"-"+rand;
+}
 function saveLead(d){
   try{
     var list=[]; try{list=JSON.parse(localStorage.getItem("nbfc_enquiries_v1")||"[]")}catch(e){}
     if(!Array.isArray(list))list=[];
-    list.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),createdAt:Date.now(),name:d.name,email:d.email,phone:d.phone,organisation:d.organisation,orgType:d.org_type,city:d.city,service:d.service,volume:d.volume,message:d.message,status:"New",priority:"Medium",note:"",source:"Live",read:false});
+    list.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),ticketId:d.ticket||"",createdAt:Date.now(),name:d.name,email:d.email,phone:d.phone,organisation:d.organisation,orgType:d.org_type,city:d.city,service:d.service,volume:d.volume,message:d.message,status:"New",priority:"Medium",note:"",source:"Live",read:false});
     if(list.length>300)list=list.slice(0,300);
     localStorage.setItem("nbfc_enquiries_v1",JSON.stringify(list));
   }catch(e){}
@@ -292,12 +298,14 @@ function bindForm(form){
     if(data.fax){showSuccess(form,data,"silent");return}
     var errors=validate(data), names=Object.keys(errors);
     if(names.length){names.forEach(function(n){showFieldError(form,n,errors[n])});var first=form.elements[names[0]];if(first)first.focus();toast("Please fix "+names.length+" field"+(names.length>1?"s":""));return}
+    data.ticket=makeTicket();
     saveLead(data);
     var endpoint=form.getAttribute("data-endpoint")||CONFIG.formEndpoint;
     var submit=$("[type=submit]",form), orig=submit.innerHTML;
     submit.disabled=true; submit.innerHTML="Sending…";
     if(endpoint){
-      fetch(endpoint,{method:"POST",headers:{Accept:"application/json","Content-Type":"application/json"},body:JSON.stringify(payload(data))})
+      var isAppsScript=/script\.google\.com|script\.googleusercontent\.com/.test(endpoint);
+      fetch(endpoint,{method:"POST",headers:{Accept:"application/json","Content-Type":isAppsScript?"text/plain;charset=utf-8":"application/json"},body:JSON.stringify(payload(data))})
       .then(function(r){if(!r.ok)throw new Error("fail");showSuccess(form,data,"endpoint")})
       .catch(function(){showFormError(form,"We could not send that just now. Write to "+CONFIG.leadEmail+" and we will take it from there.")})
       .then(function(){submit.disabled=false;submit.innerHTML=orig});
@@ -333,22 +341,29 @@ function showFieldError(form,name,msg){
 function clearFieldError(wrap){wrap.classList.remove("has-error");var h=$(".field-error",wrap);if(h)h.remove()}
 function clearErrors(form){$$(".has-error",form).forEach(function(w){w.classList.remove("has-error")});$$(".field-error",form).forEach(function(h){h.remove()});$$("[aria-invalid]",form).forEach(function(n){n.removeAttribute("aria-invalid")});var s=$(".form-status",form);if(s){s.hidden=true;s.textContent=""}}
 function showFormError(form,m){var s=$(".form-status",form);if(s){s.hidden=false;s.textContent=m}}
-function payload(d){return{name:d.name,email:d.email,phone:d.phone,organisation:d.organisation,org_type:d.org_type,city:d.city,service:d.service,volume:d.volume,message:d.message,_subject:"Enquiry from "+oneLine(d.organisation)}}
+function payload(d){return{action:"enquiry",ticket_id:d.ticket||"",name:d.name,email:d.email,phone:d.phone,organisation:d.organisation,org_type:d.org_type,city:d.city,service:d.service,volume:d.volume,message:d.message,send_confirmation:true,_replyto:d.email,_subject:"["+(d.ticket||"NBFCEXPERT")+"] Enquiry from "+oneLine(d.organisation)}}
+function confirmationText(d){
+  return ["Dear "+d.name+",","","Thank you for contacting NBFCEXPERT. Your enquiry has been received.","","Ticket No: "+(d.ticket||""),"Service: "+d.service,"Organisation: "+d.organisation,"","","Please quote this Ticket No in every email, call or WhatsApp message about this enquiry. We will update you on this email as your enquiry progresses.","","— Team NBFCEXPERT","hello@nbfcexpert.in"].join("\n");
+}
 function briefText(d){
-  var lines=["NBFCEXPERT enquiry","","Name: "+d.name,"Work email: "+d.email,"Mobile: "+d.phone,"Organisation: "+d.organisation,"Type: "+d.org_type];
+  var lines=["NBFCEXPERT enquiry","Ticket No: "+(d.ticket||""),"","Name: "+d.name,"Work email: "+d.email,"Mobile: "+d.phone,"Organisation: "+d.organisation,"Type: "+d.org_type];
   if(d.city)lines.push("City: "+d.city); lines.push("Need: "+d.service);
   if(d.volume)lines.push("Monthly volume: "+d.volume);
   if(d.message)lines.push("","Note:",d.message); return lines.join("\n");
 }
-function mailtoUrl(d){return "mailto:"+CONFIG.leadEmail+"?subject="+encodeURIComponent("Enquiry from "+oneLine(d.organisation))+"&body="+encodeURIComponent(briefText(d))}
+function mailtoUrl(d){return "mailto:"+CONFIG.leadEmail+"?subject="+encodeURIComponent("["+(d.ticket||"NBFCEXPERT")+"] Enquiry from "+oneLine(d.organisation))+"&body="+encodeURIComponent(briefText(d))}
+function confirmationMailto(d){return "mailto:"+encodeURIComponent(d.email||"")+"?subject="+encodeURIComponent("NBFCEXPERT — Enquiry confirmed ["+(d.ticket||"")+"]")+"&body="+encodeURIComponent(confirmationText(d))}
 function openMail(d){var a=document.createElement("a");a.href=mailtoUrl(d);a.rel="nofollow";document.body.appendChild(a);a.click();a.remove()}
 function oneLine(v){return String(v||"").replace(/[\r\n]+/g," ").trim()}
 function showSuccess(form,data,mode){
   var success=$(".form-success",form), copy=$(".success-copy",success), pre=$(".brief-copy",success), mail=$("[data-mail]",success), btn=$("[data-copy]",success);
   pre.textContent=briefText(data); mail.href=mailtoUrl(data);
-  if(mode==="endpoint"){copy.textContent="Sent. We will reply at "+data.email+" on a business day.";mail.hidden=true}
+  var ticketEl=$("[data-ticket]",success), ticketVal=$("[data-ticket] b",success), confBtn=$("[data-confirm-mail]",success);
+  if(ticketEl&&data.ticket){ticketEl.hidden=false;if(ticketVal)ticketVal.textContent=data.ticket}
+  if(confBtn){confBtn.href=confirmationMailto(data);confBtn.hidden=mode==="silent"}
+  if(mode==="endpoint"){copy.innerHTML="Sent ✓ A confirmation email with your ticket number has been sent to <b>"+data.email+"</b>. We will update you on the same email as your enquiry progresses.";mail.hidden=true}
   else if(mode==="silent"){copy.textContent="Received. If this was a real enquiry, write to "+CONFIG.leadEmail+".";mail.hidden=true}
-  else{copy.textContent="Your email draft to "+CONFIG.leadEmail+" should be open. Send it and we will reply on a business day. If no draft opened, use the buttons below.";mail.hidden=false}
+  else{copy.innerHTML="Your email draft to "+CONFIG.leadEmail+" should be open — send it to complete your enquiry. Your <b>Ticket No. is above</b>: quote it in every follow-up. Tap <b>“Email my confirmation”</b> to also get this confirmation in your own inbox (automatic confirmation email starts once the mail backend is connected — see Admin → Settings).";mail.hidden=false}
   btn.textContent="Copy the brief";
   btn.onclick=function(){
     var t=briefText(data);

@@ -25,14 +25,21 @@ To submit without opening a mail app, set `formEndpoint` in `js/main.js` to a fo
 Open [`/admin/`](admin/index.html) (footer → **Admin Dashboard**). Demo passcode: `admin123` — change it in **Settings & Data** after login.
 
 - **Overview** — enquiry/visitor KPIs, conversion, 7/14/30-day traffic-vs-enquiries chart, service donut, pipeline by status, top pages & referrers, latest enquiries.
-- **Enquiries** — full pipeline queue: search, filter by status/service/source, sort, pagination, bulk select (set status, export, delete), detail drawer with Call / Email / WhatsApp actions, status + priority + internal notes, add-manually, export CSV/JSON, import JSON.
+- **Enquiries** — full pipeline queue: every enquiry carries a **unique Ticket No** (e.g. `NBFC-20261203-A3F9K2`) — search by ticket, filter by status/service/source, sort, pagination, bulk select (set status, export, delete), detail drawer with Call / Email / WhatsApp actions, status + priority + internal notes, add-manually, export CSV/JSON, import JSON.
+- **Confirmation & customer updates** — on enquiry, the enquirer gets a **confirmation email with the Ticket No** (auto-sent when the mail backend below is connected; until then the ticket is shown on the success screen with an “Email my confirmation” button). From the detail drawer, admin can **Send Email Update** to the customer directly from the panel — pick a template (Received / In Progress / Documents Needed / Call Scheduled / Completed / Custom), edit, send; the ticket + current status are added automatically, every send is logged in the internal note, and **Resend Confirmation** is one click. Without a backend, the same buttons open the admin’s email app with everything pre-written.
 - **Visitors** — page views, unique sessions, pages/session, active sessions, traffic chart, device/browser split, top pages & sources, recent-visit log, clear-data control.
 - **Services** — demand, new and converted counts per service line; click a card to filter the queue.
 - **Settings & Data** — demo-data toggle, endpoint/email hints, passcode change, export/import/reset/wipe.
 
 **How data flows today (static site, no backend):** enquiries submitted and pages viewed *in the same browser* appear as `LIVE`; clearly-labelled demo rows (`Demo`) let you explore the pipeline. This means the dashboard on your laptop does **not** yet see enquiries from other people’s devices.
 
-**To go fully live:** create a form backend (Formspree, Web3Forms, Supabase, Firebase, or a Google Apps Script web app), set its POST URL as `formEndpoint` in `js/main.js` (and in dashboard Settings), then point the dashboard at that backend’s list API. Protect `/admin/` with real server-side auth (e.g. Cloudflare Access) before relying on it — the built-in passcode is a client-side gate only, and `robots.txt` already excludes `/admin/` from indexing.
+**To go fully live (confirmation emails + one-click admin updates):** deploy the free, ready-made backend in [`backend/Code.gs`](backend/Code.gs) — a Google Apps Script that generates/keeps the Ticket No, emails the confirmation to the enquirer, notifies the admin, logs every enquiry to a Google Sheet, and sends admin updates from the panel:
+
+1. [script.google.com](https://script.google.com) → New project → paste `backend/Code.gs` → set `ADMIN_EMAIL` (and optionally `SHEET_ID`).
+2. Deploy → Web app → Execute as **Me**, access **Anyone** → copy the Web App URL.
+3. Paste that URL as `formEndpoint` in `js/main.js` **and** in Admin → Settings & Data → *Form endpoint URL*, then commit/redeploy.
+
+From then on: every website enquiry auto-emails the customer `“NBFCEXPERT — Enquiry confirmed [NBFC-…]”`, and **Send Email Update** / **Resend Confirmation** in the drawer deliver directly without opening a mail app. (Alternative: Formspree with its autoresponse enabled also works — the form already sends `ticket_id`, `_replyto` and `send_confirmation`.) Protect `/admin/` with real server-side auth (e.g. Cloudflare Access) before relying on it — the built-in passcode is a client-side gate only, and `robots.txt` already excludes `/admin/` from indexing.
 
 ## Preview locally
 

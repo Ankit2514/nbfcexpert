@@ -272,6 +272,9 @@ textarea{min-height:110px;resize:vertical}
 .success-ic{width:64px;height:64px;border-radius:50%;background:color-mix(in srgb,var(--green) 14%,transparent);color:var(--green);display:grid;place-items:center;font-size:30px;margin-bottom:16px}
 .form-success h3{font-size:24px;margin-bottom:8px}
 .success-copy{color:var(--muted)}
+.ticket-box{display:grid;gap:2px;background:color-mix(in srgb,var(--brand) 9%,var(--surface2));border:1.5px dashed var(--brand);border-radius:14px;padding:13px 16px;font-size:13.5px;color:var(--muted);margin:0 0 12px}
+.ticket-box b{font-family:ui-monospace,Consolas,monospace;font-size:19px;letter-spacing:.6px;color:var(--ink)}
+.ticket-box span{font-size:12.5px}
 .brief-copy{white-space:pre-wrap;font-family:ui-monospace,Consolas,monospace;font-size:13px;line-height:1.55;padding:16px;border-radius:14px;background:var(--surface2);border:1px dashed var(--line2);color:var(--text);max-height:260px;overflow:auto}
 .toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,80px);background:#0a1a33;color:#fff;padding:13px 20px;border-radius:999px;font-size:14px;font-weight:600;box-shadow:var(--shadow-lg);z-index:150;transition:transform .35s cubic-bezier(.2,.8,.2,1);display:flex;gap:9px;align-items:center}
 .toast.show{transform:translate(-50%,0)}

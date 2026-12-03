@@ -108,7 +108,7 @@
           <button class="btn btn-ghost btn-sm" id="bulkClear">Clear</button>
         </div>
         <div class="table-wrap"><table>
-          <thead><tr><th><input type="checkbox" id="checkAll" aria-label="Select all"></th><th>Enquirer</th><th>Service</th><th>Organisation</th><th>Date</th><th>Priority</th><th>Status</th><th></th></tr></thead>
+          <thead><tr><th><input type="checkbox" id="checkAll" aria-label="Select all"></th><th>Enquirer</th><th>Ticket No</th><th>Service</th><th>Organisation</th><th>Date</th><th>Priority</th><th>Status</th><th></th></tr></thead>
           <tbody id="enqBody"></tbody>
         </table><div class="empty" id="enqEmpty" hidden><div class="big">📭</div><b>No enquiries match.</b><p>Try a different search or filter — or add one manually.</p></div>
         <div class="pager"><button class="btn btn-ghost btn-sm" id="prevPage">← Prev</button><span id="pageInfo">Page 1</span><button class="btn btn-ghost btn-sm" id="nextPage">Next →</button></div></div>
@@ -149,7 +149,7 @@
             <label class="field" style="margin-bottom:12px"><span>Lead notification email</span><input type="email" id="setEmail" placeholder="hello@nbfcexpert.in"></label>
             <label style="display:flex;gap:10px;align-items:center;font-size:14px;margin-bottom:16px"><input type="checkbox" id="setDemo" style="width:19px;height:19px;accent-color:var(--brand)"> Show demo data in dashboard</label>
             <button class="btn btn-primary" id="saveSettings">Save settings</button>
-            <p style="color:var(--muted);font-size:13.5px;margin-top:14px">Today the public form opens the visitor's email app and also saves a copy <b>on that visitor's device</b>. To collect every enquiry centrally, create a free endpoint (Formspree / Web3Forms / Supabase / Firebase / Google Apps Script), paste its URL above <b>and</b> set the same URL as <code>formEndpoint</code> in <code>js/main.js</code>, then redeploy. The dashboard can then be pointed at your backend's list API.</p>
+            <p style="color:var(--muted);font-size:13.5px;margin-top:14px">Today the public form opens the visitor's email app and also saves a copy <b>on that visitor's device</b>. Every enquiry already gets a <b>unique Ticket No</b>. To make the <b>confirmation email auto-send to the enquirer</b> (and admin updates send directly from this panel), deploy the ready-made backend in <code>backend/Code.gs</code> (free Google Apps Script — 5 minutes, instructions in README), paste its Web App URL above <b>and</b> set the same URL as <code>formEndpoint</code> in <code>js/main.js</code>, then redeploy.</p>
           </div>
           <div style="display:grid;gap:16px">
             <div class="panel"><div class="panel-head"><div><h2>Security</h2><p>Dashboard access</p></div></div>
@@ -170,6 +170,9 @@
             <div class="panel"><div class="panel-head"><div><h2>Expected Enquiry Payload</h2><p>What the website form POSTs</p></div></div>
 <pre class="code">POST {endpoint}
 {
+  "action": "enquiry",
+  "ticket_id": "NBFC-20261203-A3F9K2",
+  "send_confirmation": true,
   "name": "Meera Iyer",
   "email": "meera@company.in",
   "phone": "98765 43210",
@@ -192,7 +195,7 @@
 <div class="overlay" id="overlay"></div>
 <aside class="drawer" id="drawer" aria-label="Enquiry details">
   <div class="drawer-head"><div style="display:flex;gap:13px;align-items:center"><span class="avatar" id="dAvatar">–</span><div><h2 id="dName">—</h2><p style="color:var(--muted);margin:0;font-size:13px" id="dMeta">—</p></div></div><button class="icon-btn" id="closeDrawer" style="margin-left:auto" aria-label="Close">✕</button></div>
-  <div style="display:flex;gap:8px;margin-bottom:16px"><span class="badge st-new" id="dStatusBadge">New</span><span class="src" id="dSource">Live</span><span class="prio" id="dPrio"></span></div>
+  <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap"><span class="badge st-new" id="dStatusBadge">New</span><span class="src" id="dSource">Live</span><span class="prio" id="dPrio"></span><span class="ticket" id="dTicket">—</span></div>
   <div class="contact-actions">
     <a class="btn btn-primary btn-sm" id="dCall" href="#">📞 Call</a>
     <a class="btn btn-ghost btn-sm" id="dMail" href="#">✉️ Email</a>
@@ -200,6 +203,27 @@
   </div>
   <div class="detail-grid" id="dGrid"></div>
   <h3 style="font-size:15px;margin:20px 0 8px">Message</h3><div class="msg-box" id="dMsg">—</div>
+
+  <div class="update-box">
+    <h3>📧 Send update to customer</h3>
+    <label class="field" style="margin-bottom:10px"><span>Update template</span>
+      <select id="dUpdateType">
+        <option value="received">✅ Enquiry received</option>
+        <option value="progress">⏳ Work in progress</option>
+        <option value="docs">📎 Documents / information needed</option>
+        <option value="call">📞 Call scheduled</option>
+        <option value="completed">🎉 Completed</option>
+        <option value="custom">✍️ Custom message</option>
+      </select></label>
+    <label class="field"><span>Message to customer (ticket &amp; status are added automatically)</span><textarea id="dUpdateMsg" rows="4"></textarea></label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+      <button class="btn btn-primary btn-sm" id="dSendUpdate" type="button">📧 Send Email Update</button>
+      <button class="btn btn-ghost btn-sm" id="dMailUpdate" type="button">Open in Email App</button>
+      <button class="btn btn-ghost btn-sm" id="dResendConf" type="button">↺ Resend Confirmation</button>
+    </div>
+    <p class="update-hint" id="dUpdateHint">With a mail backend connected (Settings → endpoint), <b>Send Email Update</b> delivers directly from the panel. Without it, your email app opens with the update pre-written — just press Send.</p>
+  </div>
+
   <div class="form-grid" style="margin-top:20px">
     <label class="field"><span>Status</span><select id="dStatus"><option>New</option><option>Contacted</option><option>In Progress</option><option>Qualified</option><option>Converted</option><option>Closed</option></select></label>
     <label class="field"><span>Priority</span><select id="dPriority"><option>High</option><option>Medium</option><option>Low</option></select></label>
