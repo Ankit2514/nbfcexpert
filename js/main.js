@@ -374,5 +374,77 @@ function showSuccess(form,data,mode){
   success.scrollIntoView({behavior:reduce?"auto":"smooth",block:"center"});
   toast("Brief ready — check your email draft");
 }
+/* compliance calendar */
+var calGrid=$("[data-cal-grid]");
+if(calGrid){
+  var CAL_COLORS={rbi:"#0b4fd8",bureau:"#0ea5a4",cersai:"#7c5cff",ckyc:"#f59e0b",docs:"#ef4444",mis:"#22c55e"};
+  var CAL_LABELS={rbi:"RBI / DNBS",bureau:"Credit Bureau",cersai:"CERSAI",ckyc:"CKYC",docs:"Documents",mis:"MIS"};
+  var CAL_EVENTS=[
+    {day:3,svc:"bureau",title:"Bureau data freeze",desc:"Loan-book snapshot frozen; validation checks run before submission."},
+    {day:5,svc:"ckyc",title:"CKYC upload batch",desc:"New KYC records uploaded; KIN download and pending queue review."},
+    {day:7,svc:"bureau",title:"Bureau submission",desc:"Submissions to CIBIL, CRIF High Mark, Equifax & Experian; rejects logged."},
+    {day:10,svc:"cersai",title:"CERSAI registrations",desc:"New security-interest charges registered; modification requests filed."},
+    {day:12,svc:"bureau",title:"Bureau rejection queue",desc:"Rejects and disputes worked with the lending team until closure."},
+    {day:14,svc:"ckyc",title:"CKYC reconciliation",desc:"KIN vs core-system match; unmatched records cleaned up."},
+    {day:15,svc:"cersai",title:"CERSAI satisfactions",desc:"Satisfaction filings for closed loans; central register review."},
+    {day:18,svc:"docs",title:"Documentation cycle",desc:"Agreements, ICD papers and board-resolution formats issued/refreshed."},
+    {day:20,svc:"rbi",title:"RBI data pack",desc:"Return data compiled and maker-checker validation for DNBS filings."},
+    {day:22,svc:"mis",title:"Portfolio MIS build",desc:"Delinquency, collection and portfolio cuts prepared from core exports."},
+    {day:25,svc:"mis",title:"MIS dashboard release",desc:"Monthly compliance & portfolio dashboard shared with management."},
+    {day:27,svc:"docs",title:"Policy & format check",desc:"Fair Practice Code, outsourcing and internal-policy documents checked."},
+    {day:28,svc:"rbi",title:"Month-end compliance review",desc:"Exception log closed, next month's filing list and board note prepared."}
+  ];
+  var CAL_QUARTERLY=[
+    {day:15,svc:"rbi",title:"DNBS quarterly filing window",desc:"Quarterly RBI/DNBS return filed in the applicable window for your layer. Indicative — confirm your entity's due date."},
+    {day:16,svc:"cersai",title:"Quarterly register reconciliation",desc:"Book vs bureau vs CERSAI/CKYC three-way reconciliation for the quarter."}
+  ];
+  var calState={cursor:new Date(),selected:new Date(),filter:"all"};
+  calState.cursor.setDate(1);
+  function calEventsFor(year,month,day){
+    var list=CAL_EVENTS.filter(function(e){return e.day===day});
+    var qMonths=[0,3,6,9]; // Jan, Apr, Jul, Oct
+    if(qMonths.indexOf(month)>-1) list=list.concat(CAL_QUARTERLY.filter(function(e){return e.day===day}));
+    if(month===3&&day===5) list.push({svc:"rbi",title:"Annual calendar rebuild",desc:"New financial-year filing calendar, policy reviews and audit plan set up. Indicative."});
+    return list;
+  }
+  function renderCal(){
+    var y=calState.cursor.getFullYear(), m=calState.cursor.getMonth();
+    $("[data-cal-title]").textContent=calState.cursor.toLocaleDateString("en-IN",{month:"long",year:"numeric"});
+    var first=new Date(y,m,1), startOffset=(first.getDay()+6)%7, days=new Date(y,m+1,0).getDate();
+    var today=new Date(), html="";
+    for(var i=0;i<startOffset;i++) html+='<div class="cal-day empty"></div>';
+    for(var d=1;d<=days;d++){
+      var evs=calEventsFor(y,m,d).filter(function(e){return calState.filter==="all"||e.svc===calState.filter});
+      var allEvs=calEventsFor(y,m,d);
+      var isToday=today.getFullYear()===y&&today.getMonth()===m&&today.getDate()===d;
+      var isSel=calState.selected&&calState.selected.getFullYear()===y&&calState.selected.getMonth()===m&&calState.selected.getDate()===d;
+      var dim=calState.filter!=="all"&&allEvs.length&&!evs.length;
+      html+='<button type="button" class="cal-day'+(isToday?" today":"")+(isSel?" selected":"")+(dim?" dim":"")+'" data-cal-day="'+d+'"><span class="dnum">'+d+(isToday?'<span class="today-tag">Today</span>':"")+'</span><span class="cal-dots">'+allEvs.map(function(e){return '<i style="background:'+CAL_COLORS[e.svc]+'"></i>'}).join("")+"</span>"+evs.slice(0,2).map(function(e){return '<span class="cal-ev" style="background:'+CAL_COLORS[e.svc]+'">'+e.title+"</span>"}).join("")+"</button>";
+    }
+    calGrid.innerHTML=html;
+    $$("[data-cal-day]",calGrid).forEach(function(btn){
+      btn.addEventListener("click",function(){
+        calState.selected=new Date(y,m,parseInt(btn.getAttribute("data-cal-day"),10));
+        renderCal();
+      });
+    });
+    var sel=calState.selected, listEl=$("[data-cal-day-list]"), titleEl=$("[data-cal-day-title]");
+    if(sel){
+      var sev=calEventsFor(sel.getFullYear(),sel.getMonth(),sel.getDate()).filter(function(e){return calState.filter==="all"||e.svc===calState.filter});
+      titleEl.textContent=sel.toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long"});
+      listEl.innerHTML=sev.length?sev.map(function(e){return '<div class="cal-task" style="border-left-color:'+CAL_COLORS[e.svc]+'"><b>'+e.title+' · <span style="color:'+CAL_COLORS[e.svc]+'">'+CAL_LABELS[e.svc]+"</span></b><p>"+e.desc+"</p></div>"}).join(""):'<p style="color:var(--muted)">No fixed filing this day — used for catch-up, exception queues and data preparation.</p>';
+    }
+  }
+  $("[data-cal-prev]").addEventListener("click",function(){calState.cursor.setMonth(calState.cursor.getMonth()-1);renderCal()});
+  $("[data-cal-next]").addEventListener("click",function(){calState.cursor.setMonth(calState.cursor.getMonth()+1);renderCal()});
+  $("[data-cal-today]").addEventListener("click",function(){calState.cursor=new Date();calState.cursor.setDate(1);calState.selected=new Date();renderCal()});
+  $$("[data-cal-filter]").forEach(function(chip){
+    chip.addEventListener("click",function(){
+      $$("[data-cal-filter]").forEach(function(c){c.classList.remove("active")});
+      chip.classList.add("active"); calState.filter=chip.getAttribute("data-cal-filter"); renderCal();
+    });
+  });
+  renderCal();
+}
 onScroll();
 })();
