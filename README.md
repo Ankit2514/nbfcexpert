@@ -2,7 +2,11 @@
 
 Lead site for [nbfcexpert.in](https://nbfcexpert.in). It introduces the compliance desk and collects enquiries from NBFCs, fintechs, DSAs, and small finance companies.
 
-Services covered: NBFC compliance, CERSAI, CKYC, credit bureau reporting, RBI compliance, digital-lending checklists, and DSA partner files.
+Services covered (6 lines): RBI & NBFC compliance (RBI returns, DNBS filings, Fair Practice Code, outsourcing guidelines, internal policies), credit bureau reporting (CIBIL, CRIF High Mark, Equifax, Experian, data validation & reconciliation), CERSAI (registration, security interest, modification & satisfaction, compliance support), CKYC (registration, KRA support, KYC data upload, record maintenance), loan documentation (loan agreements, ICD agreements, board resolutions, regulatory formats), and MIS & Excel (RBI return formats, compliance dashboards, portfolio MIS, audit data preparation).
+
+## Design & UX
+
+Premium interactive static site (no build step): blue-teal gradient theme, light/dark mode (saved on device), glass sticky header with scroll progress, scroll-reveal + animated counters, live compliance-console hero, interactive service explorer (tabs), 10-second service finder, clickable process steps, FAQ accordion, service search on the services page, form progress + live validation, toast notifications, back-to-top and a mobile sticky CTA. Respects `prefers-reduced-motion`.
 
 ## Leads
 

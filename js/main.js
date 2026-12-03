@@ -1,252 +1,335 @@
-(function () {
-  var CONFIG = {
-    leadEmail: "hello@nbfcexpert.in",
-    formEndpoint: ""
+(function(){
+"use strict";
+var CONFIG={leadEmail:"hello@nbfcexpert.in",formEndpoint:""};
+var reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+var $=function(s,c){return (c||document).querySelector(s)};
+var $$=function(s,c){return Array.prototype.slice.call((c||document).querySelectorAll(s))};
+
+/* theme */
+var root=document.documentElement;
+try{
+  var saved=localStorage.getItem("nbfc-theme");
+  if(saved) root.setAttribute("data-theme",saved);
+  else if(window.matchMedia("(prefers-color-scheme: dark)").matches) root.setAttribute("data-theme","dark");
+}catch(e){}
+function syncThemeBtn(){
+  $$("[data-theme-toggle]").forEach(function(b){
+    var dark=root.getAttribute("data-theme")==="dark";
+    b.textContent=dark?"☀️":"🌙"; b.setAttribute("aria-label",dark?"Switch to light theme":"Switch to dark theme");
+  });
+}
+$$("[data-theme-toggle]").forEach(function(b){
+  b.addEventListener("click",function(){
+    var next=root.getAttribute("data-theme")==="dark"?"light":"dark";
+    root.setAttribute("data-theme",next);
+    try{localStorage.setItem("nbfc-theme",next)}catch(e){}
+    syncThemeBtn(); toast(next==="dark"?"Dark theme on":"Light theme on");
+  });
+});
+syncThemeBtn();
+
+/* year */
+$$("[data-year]").forEach(function(n){n.textContent=String(new Date().getFullYear())});
+
+/* header, progress, backtop */
+var header=$(".site-header"), prog=$("[data-progress]"), back=$("[data-backtop]");
+function onScroll(){
+  var y=window.scrollY||0;
+  if(header) header.classList.toggle("scrolled",y>8);
+  if(back) back.classList.toggle("show",y>600);
+  if(prog){
+    var h=document.documentElement.scrollHeight-window.innerHeight;
+    prog.style.width=(h>0?Math.min(100,y/h*100):0)+"%";
+  }
+  spy();
+}
+window.addEventListener("scroll",onScroll,{passive:true});
+if(back) back.addEventListener("click",function(){window.scrollTo({top:0,behavior:reduce?"auto":"smooth"})});
+
+/* mobile nav */
+var toggle=$(".nav-toggle"), nav=$(".site-nav");
+if(toggle&&nav){
+  toggle.addEventListener("click",function(){
+    var open=nav.classList.toggle("is-open");
+    toggle.setAttribute("aria-expanded",open?"true":"false");
+    toggle.textContent=open?"✕":"☰";
+  });
+  $$("a",nav).forEach(function(a){a.addEventListener("click",function(){nav.classList.remove("is-open");toggle.setAttribute("aria-expanded","false");toggle.textContent="☰"})});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"){nav.classList.remove("is-open");toggle.setAttribute("aria-expanded","false");toggle.textContent="☰"}});
+  document.addEventListener("click",function(e){if(nav.classList.contains("is-open")&&!nav.contains(e.target)&&e.target!==toggle){nav.classList.remove("is-open");toggle.setAttribute("aria-expanded","false");toggle.textContent="☰"}});
+}
+
+/* active nav spy */
+var spyLinks=$$(".site-nav a[href*='#']");
+var spySections=[];
+spyLinks.forEach(function(a){
+  var id=a.getAttribute("href").split("#")[1];
+  var el=id&&document.getElementById(id);
+  if(el) spySections.push({a:a,el:el});
+});
+function spy(){
+  if(!spySections.length) return;
+  var y=window.scrollY+140, cur=null;
+  spySections.forEach(function(s){if(s.el.offsetTop<=y) cur=s});
+  spyLinks.forEach(function(a){a.classList.remove("active")});
+  if(cur) cur.a.classList.add("active");
+}
+
+/* reveal */
+var revealEls=$$(".reveal");
+if("IntersectionObserver" in window&&!reduce){
+  var ro=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting){en.target.classList.add("in");ro.unobserve(en.target)}})},{threshold:.12});
+  revealEls.forEach(function(el){ro.observe(el)});
+}else revealEls.forEach(function(el){el.classList.add("in")});
+
+/* counters */
+function animateCount(el){
+  var target=parseFloat(el.getAttribute("data-count")), dec=el.getAttribute("data-decimals")?parseInt(el.getAttribute("data-decimals"),10):0, suf=el.getAttribute("data-suffix")||"";
+  if(reduce){el.textContent=target.toFixed(dec)+suf;return}
+  var start=null;
+  function tick(ts){if(!start)start=ts;var p=Math.min(1,(ts-start)/1400);var v=target*(1-Math.pow(1-p,3));el.textContent=v.toFixed(dec)+suf;if(p<1)requestAnimationFrame(tick)}
+  requestAnimationFrame(tick);
+}
+var counters=$$("[data-count]");
+if("IntersectionObserver" in window){
+  var co=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting){animateCount(en.target);co.unobserve(en.target)}})},{threshold:.5});
+  counters.forEach(function(c){co.observe(c)});
+}else counters.forEach(animateCount);
+
+/* hero console */
+var rows=$$(".con-row"), ri=0;
+if(rows.length&&!reduce){
+  setInterval(function(){rows.forEach(function(r){r.classList.remove("hl")});rows[ri%rows.length].classList.add("hl");ri++},2100);
+  rows[0].classList.add("hl");
+}
+$$(".bar i").forEach(function(b){var w=b.getAttribute("data-w")||"86";setTimeout(function(){b.style.width=w+"%"},350)});
+$$(".bars i").forEach(function(b){var h=b.getAttribute("data-h")||"50";setTimeout(function(){b.style.height=h+"%"},400)});
+
+/* hero parallax orbs */
+var orbs=$$(".orb");
+if(orbs.length&&!reduce&&window.matchMedia("(pointer:fine)").matches){
+  document.addEventListener("mousemove",function(e){
+    var x=(e.clientX/window.innerWidth-.5)*24, y=(e.clientY/window.innerHeight-.5)*18;
+    orbs.forEach(function(o,i){o.style.transform="translate("+(x*(i+1))+"px,"+(y*(i+1))+"px)"});
+  },{passive:true});
+}
+
+/* tilt */
+if(!reduce&&window.matchMedia("(pointer:fine)").matches){
+  $$("[data-tilt]").forEach(function(card){
+    card.addEventListener("mousemove",function(e){
+      var r=card.getBoundingClientRect(), x=(e.clientX-r.left)/r.width-.5, y=(e.clientY-r.top)/r.height-.5;
+      card.style.transform="perspective(800px) rotateY("+(x*5)+"deg) rotateX("+(-y*5)+"deg) translateY(-5px)";
+    });
+    card.addEventListener("mouseleave",function(){card.style.transform=""});
+  });
+}
+
+/* service tabs */
+var tabBtns=$$("[data-tab]"), tabPanels=$$("[data-panel]");
+function activateTab(btn,focus){
+  tabBtns.forEach(function(b){b.setAttribute("aria-selected",b===btn?"true":"false")});
+  var id=btn.getAttribute("data-tab");
+  tabPanels.forEach(function(p){p.hidden=p.getAttribute("data-panel")!==id});
+  if(focus){var p=$("[data-panel='"+id+"']");if(p){p.setAttribute("tabindex","-1");p.focus({preventScroll:true})}}
+}
+tabBtns.forEach(function(b,i){
+  b.addEventListener("click",function(){activateTab(b,false)});
+  b.addEventListener("keydown",function(e){
+    var idx=null;
+    if(e.key==="ArrowDown"||e.key==="ArrowRight") idx=(i+1)%tabBtns.length;
+    if(e.key==="ArrowUp"||e.key==="ArrowLeft") idx=(i-1+tabBtns.length)%tabBtns.length;
+    if(idx!==null){e.preventDefault();tabBtns[idx].focus();activateTab(tabBtns[idx],false)}
+  });
+});
+
+/* steps */
+var steps=$$("[data-step]"), stepDetail=$("[data-step-detail]");
+var stepTexts=[
+  "<b>Scope — what you get:</b> a short call note naming your entity type, SBR layer, products, volumes and the one queue we will fix first.",
+  "<b>Map — what you get:</b> a filing calendar, maker-checker map, file formats and the exact member codes / logins you already hold. No new membership needed.",
+  "<b>Run — what you get:</b> filings, uploads and submissions on the agreed cycle, plus a live rejection queue worked until it closes.",
+  "<b>Review — what you get:</b> an exception log and a one-page monthly note your compliance officer can take to the board or an inspector."
+];
+steps.forEach(function(s,i){
+  s.addEventListener("click",function(){
+    steps.forEach(function(x){x.classList.remove("active");x.setAttribute("aria-pressed","false")});
+    s.classList.add("active"); s.setAttribute("aria-pressed","true");
+    if(stepDetail) stepDetail.innerHTML=stepTexts[i]||"";
+  });
+});
+
+/* FAQ accordion */
+$$(".faq-item").forEach(function(item){
+  var q=$(".faq-q",item), a=$(".faq-a",item);
+  q.addEventListener("click",function(){
+    var open=item.classList.contains("open");
+    $$(".faq-item.open").forEach(function(o){o.classList.remove("open");$(".faq-a",o).style.maxHeight="0";$(".faq-q",o).setAttribute("aria-expanded","false")});
+    if(!open){item.classList.add("open");a.style.maxHeight=a.scrollHeight+"px";q.setAttribute("aria-expanded","true")}
+  });
+});
+
+/* finder quiz */
+var finder=$("[data-finder]");
+if(finder){
+  var out=$("[data-finder-result]",finder), title=$("[data-finder-title]",finder), desc=$("[data-finder-desc]",finder), cta=$("[data-finder-cta]",finder);
+  var map={
+    "rbi":"RBI & NBFC compliance","bureau":"Credit bureau reporting","cersai":"CERSAI","ckyc":"CKYC","documents":"Loan documentation","mis":"MIS and Excel"
   };
-
-  var yearNodes = document.querySelectorAll("[data-year]");
-  for (var y = 0; y < yearNodes.length; y += 1) {
-    yearNodes[y].textContent = String(new Date().getFullYear());
+  function runFinder(){
+    var pain=$("[name=finder_pain]",finder).value, type=$("[name=finder_type]",finder).value;
+    if(!pain){out.hidden=true;return}
+    var key=pain;
+    title.textContent="Start with: "+(map[key]||key);
+    desc.textContent=(type?type+" · ":"")+"We will scope this desk first on a 30-minute call, map your calendar and logins, then run it on an agreed cycle. No customer files needed yet.";
+    cta.href="contact.html?service="+encodeURIComponent(map[key]||key);
+    out.hidden=false;
   }
+  $$("select",finder).forEach(function(s){s.addEventListener("change",runFinder)});
+}
 
-  var toggle = document.querySelector(".nav-toggle");
-  var nav = document.querySelector(".site-nav");
-  if (toggle && nav) {
-    toggle.addEventListener("click", function () {
-      var open = nav.classList.toggle("is-open");
-      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+/* services search */
+var search=$("[data-service-search]");
+if(search){
+  var allServices=$$(".service[data-search]"), noRes=$("[data-no-results]");
+  search.addEventListener("input",function(){
+    var q=search.value.trim().toLowerCase(), visible=0;
+    allServices.forEach(function(s){
+      var hit=!q||s.getAttribute("data-search").toLowerCase().indexOf(q)>-1||s.textContent.toLowerCase().indexOf(q)>-1;
+      s.classList.toggle("hidden-by-search",!hit); if(hit)visible++;
     });
-    var links = nav.querySelectorAll("a");
-    for (var i = 0; i < links.length; i += 1) {
-      links[i].addEventListener("click", function () {
-        nav.classList.remove("is-open");
-        toggle.setAttribute("aria-expanded", "false");
-      });
-    }
-    document.addEventListener("keydown", function (event) {
-      if (event.key === "Escape") {
-        nav.classList.remove("is-open");
-        toggle.setAttribute("aria-expanded", "false");
-      }
+    if(noRes) noRes.hidden=visible!==0;
+  });
+  var clear=$("[data-clear-search]");
+  if(clear) clear.addEventListener("click",function(){search.value="";search.dispatchEvent(new Event("input"));search.focus()});
+}
+/* subnav spy on services */
+var subLinks=$$(".subnav a");
+if(subLinks.length){
+  var subSecs=subLinks.map(function(a){var id=a.getAttribute("href").slice(1);return{a:a,el:document.getElementById(id)}}).filter(function(x){return x.el});
+  window.addEventListener("scroll",function(){
+    var y=window.scrollY+170,cur=null;
+    subSecs.forEach(function(s){if(s.el.offsetTop<=y)cur=s});
+    subLinks.forEach(function(a){a.classList.remove("active")});
+    if(cur)cur.a.classList.add("active");
+  },{passive:true});
+}
+
+/* toast */
+var toastEl=null;
+function toast(msg){
+  if(!toastEl){toastEl=document.createElement("div");toastEl.className="toast";toastEl.setAttribute("role","status");document.body.appendChild(toastEl)}
+  toastEl.textContent="✓  "+msg; toastEl.classList.add("show");
+  clearTimeout(toastEl._t); toastEl._t=setTimeout(function(){toastEl.classList.remove("show")},2800);
+}
+
+/* prefill service from URL */
+var params=new URLSearchParams(location.search);
+var preService=params.get("service");
+
+/* lead forms */
+$$("form.lead-form").forEach(bindForm);
+function bindForm(form){
+  if(preService){
+    var svc=form.elements.service;
+    if(svc){for(var i=0;i<svc.options.length;i++){if(svc.options[i].text===preService||svc.options[i].value===preService){svc.selectedIndex=i;break}}}
+  }
+  var progressBar=$("[data-form-bar]",form), progressLabel=$("[data-form-pct]",form);
+  var required=["name","email","phone","organisation","org_type","service"];
+  function updateProgress(){
+    var filled=0;
+    required.forEach(function(n){var f=form.elements[n];if(f&&String(f.value||"").trim())filled++});
+    if(form.elements.consent&&form.elements.consent.checked)filled++;
+    var total=required.length+1, pct=Math.round(filled/total*100);
+    if(progressBar)progressBar.style.width=pct+"%";
+    if(progressLabel)progressLabel.textContent=pct+"% complete";
+  }
+  form.addEventListener("input",updateProgress); form.addEventListener("change",updateProgress); updateProgress();
+
+  /* live validation */
+  $$("input,select,textarea",form).forEach(function(f){
+    f.addEventListener("blur",function(){
+      var wrap=f.closest(".field"); if(!wrap)return;
+      clearFieldError(wrap);
+      var data=readForm(form), errs=validate(data), name=f.name;
+      if(errs[name]) showFieldError(form,name,errs[name]); else if(String(f.value||"").trim()) wrap.classList.add("ok");
     });
-  }
+    f.addEventListener("input",function(){var wrap=f.closest(".field");if(wrap)wrap.classList.remove("ok")});
+  });
+  var msg=form.elements.message, cc=$("[data-char-count]",form);
+  if(msg&&cc){var upd=function(){cc.textContent=msg.value.length+" / "+(msg.getAttribute("maxlength")||1200)};msg.addEventListener("input",upd);upd()}
 
-  var forms = document.querySelectorAll("form.lead-form");
-  for (var f = 0; f < forms.length; f += 1) {
-    bindForm(forms[f]);
-  }
-
-  function bindForm(form) {
-    form.addEventListener("submit", function (event) {
-      event.preventDefault();
-      clearErrors(form);
-      var data = readForm(form);
-      if (data.fax) {
-        showSuccess(form, data, "silent");
-        return;
-      }
-      var errors = validate(data);
-      var names = Object.keys(errors);
-      if (names.length) {
-        showErrors(form, errors);
-        return;
-      }
-      var endpoint = form.getAttribute("data-endpoint") || CONFIG.formEndpoint;
-      var submit = form.querySelector("[type=submit]");
-      submit.disabled = true;
-      if (endpoint) {
-        fetch(endpoint, {
-          method: "POST",
-          headers: {
-            Accept: "application/json",
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify(payload(data))
-        })
-          .then(function (response) {
-            if (!response.ok) {
-              throw new Error("Request failed");
-            }
-            showSuccess(form, data, "endpoint");
-          })
-          .catch(function () {
-            showFormError(
-              form,
-              "We could not send that just now. Write to " + CONFIG.leadEmail + " and we will take it from there."
-            );
-          })
-          .then(function () {
-            submit.disabled = false;
-          });
-        return;
-      }
-      openMail(data);
-      showSuccess(form, data, "mail");
-      submit.disabled = false;
-    });
-  }
-
-  function readForm(form) {
-    var fields = ["name", "email", "phone", "organisation", "org_type", "city", "service", "volume", "message", "fax"];
-    var data = {};
-    for (var i = 0; i < fields.length; i += 1) {
-      var field = form.elements[fields[i]];
-      data[fields[i]] = field ? String(field.value || "").trim() : "";
+  form.addEventListener("submit",function(e){
+    e.preventDefault(); clearErrors(form);
+    var data=readForm(form);
+    if(data.fax){showSuccess(form,data,"silent");return}
+    var errors=validate(data), names=Object.keys(errors);
+    if(names.length){names.forEach(function(n){showFieldError(form,n,errors[n])});var first=form.elements[names[0]];if(first)first.focus();toast("Please fix "+names.length+" field"+(names.length>1?"s":""));return}
+    var endpoint=form.getAttribute("data-endpoint")||CONFIG.formEndpoint;
+    var submit=$("[type=submit]",form), orig=submit.innerHTML;
+    submit.disabled=true; submit.innerHTML="Sending…";
+    if(endpoint){
+      fetch(endpoint,{method:"POST",headers:{Accept:"application/json","Content-Type":"application/json"},body:JSON.stringify(payload(data))})
+      .then(function(r){if(!r.ok)throw new Error("fail");showSuccess(form,data,"endpoint")})
+      .catch(function(){showFormError(form,"We could not send that just now. Write to "+CONFIG.leadEmail+" and we will take it from there.")})
+      .then(function(){submit.disabled=false;submit.innerHTML=orig});
+      return;
     }
-    data.consent = Boolean(form.elements.consent && form.elements.consent.checked);
-    return data;
-  }
-
-  function validate(data) {
-    var errors = {};
-    if (data.name.length < 2) errors.name = "Enter your name.";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) errors.email = "Enter a work email.";
-    var digits = data.phone.replace(/\D/g, "");
-    if (digits.length < 10 || digits.length > 13) errors.phone = "Enter a number we can call.";
-    if (data.organisation.length < 2) errors.organisation = "Enter the organisation name.";
-    if (!data.org_type) errors.org_type = "Select the type of organisation.";
-    if (!data.service) errors.service = "Select the work you want to discuss.";
-    if (!data.consent) errors.consent = "Confirm that we may contact you about this enquiry.";
-    return errors;
-  }
-
-  function showErrors(form, errors) {
-    var first = null;
-    var names = Object.keys(errors);
-    for (var i = 0; i < names.length; i += 1) {
-      var name = names[i];
-      var field = form.elements[name];
-      if (!field) continue;
-      var wrap = field.closest(".field, .check");
-      if (wrap) wrap.classList.add("has-error");
-      if (field.setAttribute) field.setAttribute("aria-invalid", "true");
-      var hint = document.createElement("p");
-      hint.className = "field-error";
-      hint.textContent = errors[name];
-      if (wrap) wrap.appendChild(hint);
-      if (!first) first = field;
-    }
-    if (first && first.focus) first.focus();
-  }
-
-  function clearErrors(form) {
-    var marked = form.querySelectorAll(".has-error");
-    for (var i = 0; i < marked.length; i += 1) marked[i].classList.remove("has-error");
-    var hints = form.querySelectorAll(".field-error");
-    for (var h = 0; h < hints.length; h += 1) hints[h].remove();
-    var invalid = form.querySelectorAll("[aria-invalid]");
-    for (var n = 0; n < invalid.length; n += 1) invalid[n].removeAttribute("aria-invalid");
-    var status = form.querySelector(".form-status");
-    if (status) {
-      status.hidden = true;
-      status.textContent = "";
-    }
-  }
-
-  function showFormError(form, message) {
-    var status = form.querySelector(".form-status");
-    if (!status) return;
-    status.hidden = false;
-    status.textContent = message;
-  }
-
-  function payload(data) {
-    return {
-      name: data.name,
-      email: data.email,
-      phone: data.phone,
-      organisation: data.organisation,
-      org_type: data.org_type,
-      city: data.city,
-      service: data.service,
-      volume: data.volume,
-      message: data.message,
-      _subject: "Enquiry from " + oneLine(data.organisation)
-    };
-  }
-
-  function briefText(data) {
-    var lines = [
-      "NBFCEXPERT enquiry",
-      "",
-      "Name: " + data.name,
-      "Work email: " + data.email,
-      "Mobile: " + data.phone,
-      "Organisation: " + data.organisation,
-      "Type: " + data.org_type
-    ];
-    if (data.city) lines.push("City: " + data.city);
-    lines.push("Need: " + data.service);
-    if (data.volume) lines.push("Monthly volume: " + data.volume);
-    if (data.message) lines.push("", "Note:", data.message);
-    return lines.join("\n");
-  }
-
-  function mailtoUrl(data) {
-    var subject = "Enquiry from " + oneLine(data.organisation);
-    return (
-      "mailto:" +
-      CONFIG.leadEmail +
-      "?subject=" +
-      encodeURIComponent(subject) +
-      "&body=" +
-      encodeURIComponent(briefText(data))
-    );
-  }
-
-  function openMail(data) {
-    var link = document.createElement("a");
-    link.href = mailtoUrl(data);
-    link.rel = "nofollow";
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-  }
-
-  function oneLine(value) {
-    return String(value || "").replace(/[\r\n]+/g, " ").trim();
-  }
-
-  function showSuccess(form, data, mode) {
-    var success = form.querySelector(".form-success");
-    var copy = success.querySelector(".success-copy");
-    var pre = success.querySelector(".brief-copy");
-    var mail = success.querySelector("[data-mail]");
-    var copyButton = success.querySelector("[data-copy]");
-    pre.textContent = briefText(data);
-    mail.href = mailtoUrl(data);
-    if (mode === "endpoint") {
-      copy.textContent = "Sent. We will reply at " + data.email + " on a business day.";
-      mail.hidden = true;
-    } else if (mode === "silent") {
-      copy.textContent = "Received. If this was a real enquiry, write to " + CONFIG.leadEmail + ".";
-      mail.hidden = true;
-    } else {
-      copy.textContent =
-        "A draft to " +
-        CONFIG.leadEmail +
-        " should be open in your email app. Send it, and we will reply on a business day. If no draft opened, use the button below.";
-      mail.hidden = false;
-    }
-    copyButton.textContent = "Copy the brief";
-    copyButton.onclick = function () {
-      var text = briefText(data);
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(
-          function () {
-            copyButton.textContent = "Copied";
-          },
-          function () {
-            copyButton.textContent = "Select the brief above and copy it";
-          }
-        );
-      } else {
-        copyButton.textContent = "Select the brief above and copy it";
-      }
-    };
-    form.querySelector(".form-fields").hidden = true;
-    success.hidden = false;
-    var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    success.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
-  }
+    openMail(data); showSuccess(form,data,"mail"); submit.disabled=false; submit.innerHTML=orig;
+  });
+}
+function readForm(form){
+  var fields=["name","email","phone","organisation","org_type","city","service","volume","message","fax"], data={};
+  fields.forEach(function(n){var f=form.elements[n];data[n]=f?String(f.value||"").trim():""});
+  data.consent=Boolean(form.elements.consent&&form.elements.consent.checked); return data;
+}
+function validate(d){
+  var e={};
+  if(d.name.length<2)e.name="Enter your full name.";
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email))e.email="Enter a valid work email, e.g. you@company.in";
+  var dig=d.phone.replace(/\D/g,"");
+  if(dig.length<10||dig.length>13)e.phone="Enter a 10-digit mobile we can call.";
+  if(d.organisation.length<2)e.organisation="Enter your organisation name.";
+  if(!d.org_type)e.org_type="Select your organisation type.";
+  if(!d.service)e.service="Select what you need help with.";
+  if(!d.consent)e.consent="Please confirm we may contact you about this enquiry.";
+  return e;
+}
+function showFieldError(form,name,msg){
+  var f=form.elements[name]; if(!f)return;
+  var wrap=f.closest(".field, .check"); if(!wrap)return;
+  clearFieldError(wrap); wrap.classList.add("has-error"); wrap.classList.remove("ok");
+  if(f.setAttribute)f.setAttribute("aria-invalid","true");
+  var hint=document.createElement("p"); hint.className="field-error"; hint.textContent=msg; wrap.appendChild(hint);
+}
+function clearFieldError(wrap){wrap.classList.remove("has-error");var h=$(".field-error",wrap);if(h)h.remove()}
+function clearErrors(form){$$(".has-error",form).forEach(function(w){w.classList.remove("has-error")});$$(".field-error",form).forEach(function(h){h.remove()});$$("[aria-invalid]",form).forEach(function(n){n.removeAttribute("aria-invalid")});var s=$(".form-status",form);if(s){s.hidden=true;s.textContent=""}}
+function showFormError(form,m){var s=$(".form-status",form);if(s){s.hidden=false;s.textContent=m}}
+function payload(d){return{name:d.name,email:d.email,phone:d.phone,organisation:d.organisation,org_type:d.org_type,city:d.city,service:d.service,volume:d.volume,message:d.message,_subject:"Enquiry from "+oneLine(d.organisation)}}
+function briefText(d){
+  var lines=["NBFCEXPERT enquiry","","Name: "+d.name,"Work email: "+d.email,"Mobile: "+d.phone,"Organisation: "+d.organisation,"Type: "+d.org_type];
+  if(d.city)lines.push("City: "+d.city); lines.push("Need: "+d.service);
+  if(d.volume)lines.push("Monthly volume: "+d.volume);
+  if(d.message)lines.push("","Note:",d.message); return lines.join("\n");
+}
+function mailtoUrl(d){return "mailto:"+CONFIG.leadEmail+"?subject="+encodeURIComponent("Enquiry from "+oneLine(d.organisation))+"&body="+encodeURIComponent(briefText(d))}
+function openMail(d){var a=document.createElement("a");a.href=mailtoUrl(d);a.rel="nofollow";document.body.appendChild(a);a.click();a.remove()}
+function oneLine(v){return String(v||"").replace(/[\r\n]+/g," ").trim()}
+function showSuccess(form,data,mode){
+  var success=$(".form-success",form), copy=$(".success-copy",success), pre=$(".brief-copy",success), mail=$("[data-mail]",success), btn=$("[data-copy]",success);
+  pre.textContent=briefText(data); mail.href=mailtoUrl(data);
+  if(mode==="endpoint"){copy.textContent="Sent. We will reply at "+data.email+" on a business day.";mail.hidden=true}
+  else if(mode==="silent"){copy.textContent="Received. If this was a real enquiry, write to "+CONFIG.leadEmail+".";mail.hidden=true}
+  else{copy.textContent="Your email draft to "+CONFIG.leadEmail+" should be open. Send it and we will reply on a business day. If no draft opened, use the buttons below.";mail.hidden=false}
+  btn.textContent="Copy the brief";
+  btn.onclick=function(){
+    var t=briefText(data);
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){btn.textContent="✓ Copied";toast("Brief copied — paste it in any email")},function(){btn.textContent="Select the brief above and copy it"})}
+    else btn.textContent="Select the brief above and copy it";
+  };
+  $(".form-fields",form).hidden=true; success.hidden=false;
+  success.scrollIntoView({behavior:reduce?"auto":"smooth",block:"center"});
+  toast("Brief ready — check your email draft");
+}
+onScroll();
 })();
