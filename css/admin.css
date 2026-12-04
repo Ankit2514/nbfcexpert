@@ -15,8 +15,8 @@ a{color:inherit}
 .login-card{background:var(--surface);border:1px solid var(--line);border-radius:26px;box-shadow:var(--shadow-lg);padding:38px;width:min(420px,100%);text-align:center;animation:up .45s ease}
 @keyframes up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 .login-mark{width:64px;height:64px;border-radius:18px;background:var(--grad);color:#fff;display:grid;place-items:center;font-family:var(--head);font-weight:800;font-size:28px;margin:0 auto 18px;box-shadow:0 14px 30px rgba(11,79,216,.35)}
-.login-logo{width:230px;max-width:82%;height:auto;display:block;margin:0 auto 18px;background:#fff;border-radius:14px;padding:8px 12px;border:1px solid var(--line);box-shadow:0 12px 28px rgba(2,12,30,.14)}
-.side-logo{height:42px;width:auto;max-width:132px;object-fit:contain;background:#fff;border-radius:9px;padding:3px 6px;display:block}
+.login-logo{width:230px;max-width:82%;height:auto;display:block;margin:0 auto 18px}
+.side-logo{height:42px;width:auto;max-width:132px;object-fit:contain;display:block}
 .login-card h1{font-size:26px;margin-bottom:6px}
 .login-card p{color:var(--muted);margin-bottom:22px}
 .login-card form{text-align:left;display:grid;gap:12px}

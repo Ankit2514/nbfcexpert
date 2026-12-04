@@ -1,6 +1,6 @@
 /* NBFCEXPERT Admin — service worker (offline shell + PWA installability).
    Bump CACHE_VERSION whenever admin assets change materially. */
-var CACHE_VERSION = "nbfc-admin-v4";
+var CACHE_VERSION = "nbfc-admin-v5";
 var CORE = [
   "./",
   "./index.html",
@@ -9,7 +9,8 @@ var CORE = [
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/apple-touch-icon.png",
-  "../images/logo.jpg",
+  "../images/logo.png",
+  "../images/logo-white.png",
   "../css/admin.css",
   "../js/admin.js",
   "../js/calendar.js",
