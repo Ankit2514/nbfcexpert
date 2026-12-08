@@ -74,8 +74,10 @@
 
   /* ---------- settings ---------- */
   var DEFAULT_PASS = "Gupta@2514";
-  var settings = Object.assign({ demo: true, endpoint: "", email: "hello@nbfcexpert.in", passcode: DEFAULT_PASS, demoHidden: false }, read(SET_KEY, {}));
+  var DEFAULT_ENDPOINT = "https://formsubmit.co/ajax/hello@nbfcexpert.in";
+  var settings = Object.assign({ demo: true, endpoint: DEFAULT_ENDPOINT, email: "hello@nbfcexpert.in", passcode: DEFAULT_PASS, demoHidden: false }, read(SET_KEY, {}));
   if (!settings.passcode || settings.passcode === "admin123") { settings.passcode = DEFAULT_PASS; }
+  if (!settings.endpoint) settings.endpoint = DEFAULT_ENDPOINT;
   function saveSettings() { write(SET_KEY, settings); }
   saveSettings();
 

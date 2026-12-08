@@ -1,6 +1,12 @@
 (function(){
 "use strict";
-var CONFIG={leadEmail:"hello@nbfcexpert.in",formEndpoint:""};
+/* Auto mail: FormSubmit delivers enquiry to hello@ and autoresponds to the visitor with Ticket No.
+   Upgrade later to Google Apps Script (backend/Code.gs) for From: hello@nbfcexpert.in — see backend/SETUP.md.
+   NEVER put Gmail app passwords in this file (public on GitHub Pages). */
+var CONFIG={
+  leadEmail:"hello@nbfcexpert.in",
+  formEndpoint:"https://formsubmit.co/ajax/hello@nbfcexpert.in"
+};
 var reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 var $=function(s,c){return (c||document).querySelector(s)};
 var $$=function(s,c){return Array.prototype.slice.call((c||document).querySelectorAll(s))};
@@ -305,9 +311,20 @@ function bindForm(form){
     submit.disabled=true; submit.innerHTML="Sending…";
     if(endpoint){
       var isAppsScript=/script\.google\.com|script\.googleusercontent\.com/.test(endpoint);
+      var isFormSubmit=/formsubmit\.co/.test(endpoint);
       fetch(endpoint,{method:"POST",headers:{Accept:"application/json","Content-Type":isAppsScript?"text/plain;charset=utf-8":"application/json"},body:JSON.stringify(payload(data))})
-      .then(function(r){if(!r.ok)throw new Error("fail");showSuccess(form,data,"endpoint")})
-      .catch(function(){showFormError(form,"We could not send that just now. Write to "+CONFIG.leadEmail+" and we will take it from there.")})
+      .then(function(r){
+        return r.json().catch(function(){return {}}).then(function(j){
+          var ok=r.ok&&j.success!==false&&j.success!=="false"&&!j.error;
+          if(!ok)throw new Error((j&&j.message)||"fail");
+          return j;
+        });
+      })
+      .then(function(){showSuccess(form,data,"endpoint")})
+      .catch(function(err){
+        if(isFormSubmit) showFormError(form,"Almost there — if this is the first submission, check "+CONFIG.leadEmail+" for FormSubmit's Activate Form email, click Activate, then send again. Or write to "+CONFIG.leadEmail+" directly.");
+        else showFormError(form,"We could not send that just now. Write to "+CONFIG.leadEmail+" and we will take it from there.");
+      })
       .then(function(){submit.disabled=false;submit.innerHTML=orig});
       return;
     }
@@ -341,7 +358,26 @@ function showFieldError(form,name,msg){
 function clearFieldError(wrap){wrap.classList.remove("has-error");var h=$(".field-error",wrap);if(h)h.remove()}
 function clearErrors(form){$$(".has-error",form).forEach(function(w){w.classList.remove("has-error")});$$(".field-error",form).forEach(function(h){h.remove()});$$("[aria-invalid]",form).forEach(function(n){n.removeAttribute("aria-invalid")});var s=$(".form-status",form);if(s){s.hidden=true;s.textContent=""}}
 function showFormError(form,m){var s=$(".form-status",form);if(s){s.hidden=false;s.textContent=m}}
-function payload(d){return{action:"enquiry",ticket_id:d.ticket||"",name:d.name,email:d.email,phone:d.phone,organisation:d.organisation,org_type:d.org_type,city:d.city,service:d.service,volume:d.volume,message:d.message,send_confirmation:true,_replyto:d.email,_subject:"["+(d.ticket||"NBFCEXPERT")+"] Enquiry from "+oneLine(d.organisation)}}
+function payload(d){
+  return{
+    action:"enquiry",
+    ticket_id:d.ticket||"",
+    name:d.name,
+    email:d.email,
+    phone:d.phone,
+    organisation:d.organisation,
+    org_type:d.org_type,
+    city:d.city,
+    service:d.service,
+    volume:d.volume,
+    message:d.message,
+    send_confirmation:true,
+    _replyto:d.email,
+    _subject:"["+(d.ticket||"NBFCEXPERT")+"] Enquiry from "+oneLine(d.organisation),
+    _template:"table",
+    _autoresponse:confirmationText(d)
+  };
+}
 function confirmationText(d){
   return ["Dear "+d.name+",","","Thank you for contacting NBFCEXPERT. Your enquiry has been received.","","Ticket No: "+(d.ticket||""),"Service: "+d.service,"Organisation: "+d.organisation,"","","Please quote this Ticket No in every email, call or WhatsApp message about this enquiry. We will update you on this email as your enquiry progresses.","","— Team NBFCEXPERT","hello@nbfcexpert.in"].join("\n");
 }
@@ -361,7 +397,7 @@ function showSuccess(form,data,mode){
   var ticketEl=$("[data-ticket]",success), ticketVal=$("[data-ticket] b",success), confBtn=$("[data-confirm-mail]",success);
   if(ticketEl&&data.ticket){ticketEl.hidden=false;if(ticketVal)ticketVal.textContent=data.ticket}
   if(confBtn){confBtn.href=confirmationMailto(data);confBtn.hidden=mode==="silent"}
-  if(mode==="endpoint"){copy.innerHTML="Sent ✓ A confirmation email with your ticket number has been sent to <b>"+data.email+"</b>. We will update you on the same email as your enquiry progresses.";mail.hidden=true}
+  if(mode==="endpoint"){copy.innerHTML="Sent ✓ A confirmation email with your <b>Ticket No</b> has been sent to <b>"+data.email+"</b>. We will update you on the same email as your enquiry progresses.";mail.hidden=true;if(confBtn)confBtn.hidden=true}
   else if(mode==="silent"){copy.textContent="Received. If this was a real enquiry, write to "+CONFIG.leadEmail+".";mail.hidden=true}
   else{copy.innerHTML="Your email draft to "+CONFIG.leadEmail+" should be open — send it to complete your enquiry. Your <b>Ticket No. is above</b>: quote it in every follow-up. Tap <b>“Email my confirmation”</b> to also get this confirmation in your own inbox (automatic confirmation email starts once the mail backend is connected — see Admin → Settings).";mail.hidden=false}
   btn.textContent="Copy the brief";
@@ -372,7 +408,7 @@ function showSuccess(form,data,mode){
   };
   $(".form-fields",form).hidden=true; success.hidden=false;
   success.scrollIntoView({behavior:reduce?"auto":"smooth",block:"center"});
-  toast("Brief ready — check your email draft");
+  toast(mode==="endpoint"?"Enquiry sent — confirmation email on the way":"Brief ready — check your email draft");
 }
 /* compliance calendar */
 var calGrid=$("[data-cal-grid]");

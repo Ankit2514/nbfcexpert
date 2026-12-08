@@ -183,11 +183,11 @@
       <section data-view-panel="settings" hidden>
         <div class="settings-grid">
           <div class="panel"><div class="panel-head"><div><h2>Lead Capture Backend</h2><p>Where website enquiries should be delivered</p></div></div>
-            <label class="field" style="margin-bottom:12px"><span>Form endpoint URL (POST JSON)</span><input type="url" id="setEndpoint" placeholder="https://formspree.io/f/xxxx or your API URL"></label>
+            <label class="field" style="margin-bottom:12px"><span>Form endpoint URL (POST JSON)</span><input type="url" id="setEndpoint" placeholder="https://formsubmit.co/ajax/hello@nbfcexpert.in"></label>
             <label class="field" style="margin-bottom:12px"><span>Lead notification email</span><input type="email" id="setEmail" placeholder="hello@nbfcexpert.in"></label>
             <label style="display:flex;gap:10px;align-items:center;font-size:14px;margin-bottom:16px"><input type="checkbox" id="setDemo" style="width:19px;height:19px;accent-color:var(--brand)"> Show demo data in dashboard</label>
             <button class="btn btn-primary" id="saveSettings">Save settings</button>
-            <p style="color:var(--muted);font-size:13.5px;margin-top:14px">Today the public form opens the visitor's email app and also saves a copy <b>on that visitor's device</b>. Every enquiry already gets a <b>unique Ticket No</b>. To make the <b>confirmation email auto-send to the enquirer</b> (and admin updates send directly from this panel), deploy the ready-made backend in <code>backend/Code.gs</code> (free Google Apps Script — 5 minutes, instructions in README), paste its Web App URL above <b>and</b> set the same URL as <code>formEndpoint</code> in <code>js/main.js</code>, then redeploy.</p>
+            <p style="color:var(--muted);font-size:13.5px;margin-top:14px">Website enquiries auto-mail <b>hello@nbfcexpert.in</b> via FormSubmit and send the visitor a <b>Ticket No confirmation</b>. First submission: activate the form from FormSubmit's email to hello@. For Admin <b>Send Email Update</b> without opening your mail app, upgrade to <code>backend/Code.gs</code> (see <code>backend/SETUP.md</code>), paste that Web App URL here and in <code>js/main.js</code> <code>formEndpoint</code>, then redeploy. Never put Gmail app passwords in this site.</p>
           </div>
           <div style="display:grid;gap:16px">
             <div class="panel"><div class="panel-head"><div><h2>📱 Admin Mobile App</h2><p>Manage enquiries &amp; visitors from your phone</p></div></div>

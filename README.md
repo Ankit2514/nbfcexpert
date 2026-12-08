@@ -8,17 +8,18 @@ Services covered (6 lines): RBI & NBFC compliance (RBI returns, DNBS filings, Fa
 
 Premium interactive static site (no build step): blue-teal gradient theme, light/dark mode (saved on device), glass sticky header with scroll progress, scroll-reveal + animated counters, live compliance-console hero, interactive service explorer (tabs), 10-second service finder, clickable process steps, FAQ accordion, service search on the services page, form progress + live validation, toast notifications, back-to-top and a mobile sticky CTA. Respects `prefers-reduced-motion`.
 
-## Leads
+## Leads & auto mail
 
-The form opens an email draft to `hello@nbfcexpert.in` in the visitor’s mail app. A copy of each submitted brief — and an anonymous page-view note — is also saved in that visitor’s own browser (`localStorage`) so the on-device admin dashboard can show it. Nothing is uploaded to a server by this website until a backend endpoint is configured.
+Enquiry forms POST to FormSubmit (`CONFIG.formEndpoint` in `js/main.js`) so:
 
-Change the address in:
+1. **hello@nbfcexpert.in** receives the enquiry (with Ticket No)
+2. The **visitor** gets an automatic confirmation email with their Ticket No
 
-- `js/main.js` (`leadEmail`)
-- the visible `hello@nbfcexpert.in` links in the HTML pages
-- `privacy.html`, if the way a brief is delivered changes
+**Activate once:** the first live submission sends FormSubmit an activation mail to `hello@nbfcexpert.in` — open it and click Activate Form.
 
-To submit without opening a mail app, set `formEndpoint` in `js/main.js` to a form service URL that accepts a JSON POST, then update the privacy note so it describes that service.
+A copy of each brief (and anonymous page views) is also saved in that visitor’s browser (`localStorage`) for the on-device admin dashboard.
+
+Upgrade to send mail *from* `hello@nbfcexpert.in` and power Admin → Send Email Update: deploy `backend/Code.gs` (see `backend/SETUP.md`) and paste the Web App URL into `formEndpoint`. **Never put Gmail app passwords in the public site.**
 
 ## Admin Dashboard
 

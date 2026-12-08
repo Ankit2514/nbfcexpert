@@ -2,3 +2,8 @@
 Thumbs.db
 *.log
 .vscode/
+.env
+.env.*
+backend/secrets.local.json
+*.pem
+*.p12
