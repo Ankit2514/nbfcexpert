@@ -73,8 +73,11 @@
   function seeded(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
   /* ---------- settings ---------- */
-  var settings = Object.assign({ demo: true, endpoint: "", email: "hello@nbfcexpert.in", passcode: "admin123", demoHidden: false }, read(SET_KEY, {}));
+  var DEFAULT_PASS = "Gupta@2514";
+  var settings = Object.assign({ demo: true, endpoint: "", email: "hello@nbfcexpert.in", passcode: DEFAULT_PASS, demoHidden: false }, read(SET_KEY, {}));
+  if (!settings.passcode || settings.passcode === "admin123") { settings.passcode = DEFAULT_PASS; }
   function saveSettings() { write(SET_KEY, settings); }
+  saveSettings();
 
   /* ---------- demo seed ---------- */
   function seedDemo() {

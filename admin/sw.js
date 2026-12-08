@@ -1,6 +1,6 @@
 /* NBFCEXPERT Admin — service worker (offline shell + PWA installability).
    Bump CACHE_VERSION whenever admin assets change materially. */
-var CACHE_VERSION = "nbfc-admin-v5";
+var CACHE_VERSION = "nbfc-admin-v6";
 var CORE = [
   "./",
   "./index.html",

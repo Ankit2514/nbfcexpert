@@ -22,7 +22,7 @@ To submit without opening a mail app, set `formEndpoint` in `js/main.js` to a fo
 
 ## Admin Dashboard
 
-Open [`/admin/`](admin/index.html) (footer → **Admin Dashboard**). Demo passcode: `admin123` — change it in **Settings & Data** after login.
+Open [`/admin/`](admin/index.html) (footer → **Admin Dashboard**). Admin passcode: `Gupta@2514` — change it in **Settings & Data** after login.
 
 ### 📱 Admin Mobile App (PWA)
 
